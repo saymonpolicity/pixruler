@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./assets/icon.svg" width="80" height="80" alt="PixRuler" />
   <h1>PixRuler</h1>
-  <p>Precision browser-based pixel measurement, freehand drawing, color inspection, and UI annotations — monochrome, zero dependencies, fast.</p>
+  <p>Measure pixels, inspect colors, and mark up UI screenshots directly in the browser.</p>
 
   <p>
     <a href="https://pixruler.vercel.app">
