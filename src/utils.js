@@ -133,10 +133,10 @@ export function getLabel(m) {
   if (m.type === 'line') {
     const w = Math.abs(m.x2 - m.x1);
     const h = Math.abs(m.y2 - m.y1);
-    if (h === 0) return `${w} px`;
-    if (w === 0) return `${h} px`;
+    if (h === 0) return `${w}px`;
+    if (w === 0) return `${h}px`;
     const len = Math.round(Math.hypot(w, h) * 10) / 10;
-    return `${w}×${h} (${len} px)`;
+    return `${w}×${h} (${len}px)`;
   }
   if (m.type === 'box') return `${Math.abs(m.x2 - m.x1)}×${Math.abs(m.y2 - m.y1)}`;
   if (m.type === 'draw') return `Stroke (${m.strokeWidth}px)`;
