@@ -1,4 +1,5 @@
 import { el, state, HISTORY_LIMIT } from './state.js';
+import { scheduleSave } from './session.js';
 
 export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 export const cloneM = (m) => JSON.parse(JSON.stringify(m));
@@ -54,6 +55,7 @@ export function pushUndo(snapshot) {
   if (state.undoStack.length > HISTORY_LIMIT) state.undoStack.shift();
   state.redoStack.length = 0;
   updateButtons();
+  scheduleSave();
 }
 
 export function updateButtons() {
@@ -63,6 +65,7 @@ export function updateButtons() {
   el.btnListHideAll.classList.toggle('active', state.hideAll);
   el.hiddenBanner.classList.toggle('visible', state.hasImage && state.hideAll);
   el.draftBanner.classList.toggle('visible', Boolean(state.draft));
+  scheduleSave();
 }
 
 export function rgbToHex(r, g, b) {

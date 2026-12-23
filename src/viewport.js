@@ -3,6 +3,7 @@ import { clamp } from './utils.js';
 import { screenToImage, getVisibleWidth, clampPan } from './coords.js';
 import { updateLoupe } from './loupe.js';
 import { render, requestRender } from './renderer.js';
+import { scheduleSave } from './session.js';
 
 export function zoomAt(targetZoom, sx, sy) {
   if (!state.hasImage) return;
@@ -30,6 +31,7 @@ export function zoomAt(targetZoom, sx, sy) {
   state.pointerIy = pt.y;
   updateLoupe();
   requestRender();
+  scheduleSave();
 }
 
 export function resetZoom() {
@@ -42,6 +44,7 @@ export function resetZoom() {
   clampPan();
   el.zoomReadout.textContent = Math.round(state.zoom * 100) + '%';
   requestRender();
+  scheduleSave();
 }
 
 export function fitToView() {
@@ -55,6 +58,7 @@ export function fitToView() {
   clampPan();
   el.zoomReadout.textContent = Math.round(state.zoom * 100) + '%';
   requestRender();
+  scheduleSave();
 }
 
 export function resizeCanvas() {

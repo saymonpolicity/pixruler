@@ -3,6 +3,7 @@ import { clamp, cloneAll, copyText, escapeHtml, getCopyValue, getCoordsText, get
 import { getVisibleWidth, imageToScreen } from './coords.js';
 import { hitTest } from './hit-test.js';
 import { requestRender } from './renderer.js';
+import { scheduleSave } from './session.js';
 
 export function undo() {
   if (!state.undoStack.length) return;
@@ -14,6 +15,7 @@ export function undo() {
   updateButtons();
   renderList();
   requestRender();
+  scheduleSave();
   showToast('Undone');
 }
 
@@ -27,6 +29,7 @@ export function redo() {
   updateButtons();
   renderList();
   requestRender();
+  scheduleSave();
   showToast('Redone');
 }
 
@@ -51,6 +54,7 @@ export function setSidebarCollapsed(collapsed) {
   el.btnExpandSidebar.setAttribute('aria-hidden', String(!collapsed));
   el.btnExpandSidebar.tabIndex = collapsed ? 0 : -1;
   window.dispatchEvent(new CustomEvent('pixruler:sidebar'));
+  scheduleSave();
 }
 
 let ttTimer = null;
@@ -215,6 +219,7 @@ export function saveTextEditor() {
   updateButtons();
   renderList();
   requestRender();
+  scheduleSave();
 }
 
 export function renderList() {
@@ -291,6 +296,7 @@ export function renderList() {
       m.visible = !m.visible;
       renderList();
       requestRender();
+      scheduleSave();
     });
 
     const copyBtn = document.createElement('button');
@@ -314,6 +320,7 @@ export function renderList() {
       updateButtons();
       renderList();
       requestRender();
+      scheduleSave();
     });
 
     acts.appendChild(eyeBtn);
@@ -341,6 +348,7 @@ export function setTool(tool, fromKeyboard = false) {
   }
   updateDockIndicator(fromKeyboard);
   updateCursor();
+  scheduleSave();
 }
 
 export function updateCursor() {
@@ -365,6 +373,7 @@ export function toggleHideAll() {
   state.hideAll = !state.hideAll;
   updateButtons();
   requestRender();
+  scheduleSave();
 }
 
 export function initUI() {

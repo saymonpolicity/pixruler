@@ -3,6 +3,7 @@ import { showToast, updateButtons } from './utils.js';
 import { updateLoupe } from './loupe.js';
 import { resetZoom } from './viewport.js';
 import { closeTextEditor, renderList, resetDraftAndInteraction } from './ui.js';
+import { saveImageToSession, saveSessionNow } from './session.js';
 
 export function setImage(source, w, h) {
   state.imgW = w;
@@ -30,6 +31,8 @@ export function setImage(source, w, h) {
   renderList();
   resetZoom();
   updateLoupe();
+  saveImageToSession();
+  saveSessionNow();
 }
 
 export function loadFile(file) {

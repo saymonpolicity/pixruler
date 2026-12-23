@@ -5,6 +5,7 @@ import { requestRender } from './renderer.js';
 import { fitToView } from './viewport.js';
 import { renderList, resetDraftAndInteraction, redo, setSidebarCollapsed, setTool, toggleHideAll, undo, updateCursor } from './ui.js';
 import { setColorPopoverOpen } from './color-picker.js';
+import { scheduleSave } from './session.js';
 
 export function initShortcuts() {
 window.addEventListener('keydown', (e) => {
@@ -53,6 +54,7 @@ window.addEventListener('keydown', (e) => {
       m.visible = !m.visible;
       renderList();
       requestRender();
+      scheduleSave();
       showToast(m.visible ? 'Measurement shown' : 'Measurement hidden');
     }
     return;
@@ -67,6 +69,7 @@ window.addEventListener('keydown', (e) => {
       updateButtons();
       renderList();
       requestRender();
+      scheduleSave();
     }
     return;
   }
@@ -84,6 +87,7 @@ window.addEventListener('keydown', (e) => {
     else if (m.type === 'text') { m.x += dx; m.y += dy; }
     renderList();
     requestRender();
+    scheduleSave();
     return;
   }
 
@@ -94,9 +98,9 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyT') setTool('text', true);
   else if (e.code === 'KeyV') setTool('select', true);
   else if (e.code === 'KeyH') setTool('hand', true);
-  else if (e.code === 'KeyS') { state.snapEnabled = !state.snapEnabled; el.btnSnap.classList.toggle('active', state.snapEnabled); requestRender(); }
-  else if (e.code === 'KeyG') { state.showGrid = !state.showGrid; el.btnGrid.classList.toggle('active', state.showGrid); requestRender(); }
-  else if (e.code === 'KeyX') { state.showCrosshair = !state.showCrosshair; el.btnCrosshair.classList.toggle('active', state.showCrosshair); requestRender(); }
+  else if (e.code === 'KeyS') { state.snapEnabled = !state.snapEnabled; el.btnSnap.classList.toggle('active', state.snapEnabled); requestRender(); scheduleSave(); }
+  else if (e.code === 'KeyG') { state.showGrid = !state.showGrid; el.btnGrid.classList.toggle('active', state.showGrid); requestRender(); scheduleSave(); }
+  else if (e.code === 'KeyX') { state.showCrosshair = !state.showCrosshair; el.btnCrosshair.classList.toggle('active', state.showCrosshair); requestRender(); scheduleSave(); }
 });
 
 window.addEventListener('keyup', (e) => {

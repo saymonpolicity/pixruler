@@ -2,6 +2,7 @@ import { el, cpSvCtx, state } from './state.js';
 import { clamp, cloneAll, hexToRgb, hsvToRgb, pushUndo, rgbToHex, rgbToHsv, safeReleaseCapture, safeSetCapture, showToast } from './utils.js';
 import { requestRender } from './renderer.js';
 import { hideTooltip, renderList, updateCursor } from './ui.js';
+import { scheduleSave } from './session.js';
 
 export function drawSvCanvas() {
   const w = el.cpSvCanvas.width;
@@ -63,6 +64,7 @@ export function applyStrokeWidth(w) {
     wb.classList.toggle('active', Number(wb.dataset.width) === w);
   }
   requestRender();
+  scheduleSave();
 }
 
 export function applyColor(hex, options = {}) {
@@ -90,6 +92,7 @@ export function applyColor(hex, options = {}) {
 
   syncColorUI();
   requestRender();
+  scheduleSave();
 }
 
 export function positionColorPopover() {

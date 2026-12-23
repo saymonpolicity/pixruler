@@ -1,14 +1,15 @@
 import { el, state, DEFAULT_ZOOM } from './state.js';
-import { cloneAll, copyText, pushUndo, showToast, updateButtons } from './utils.js';
-import { getVisibleWidth } from './coords.js';
+import { cloneAll, copyText, hexToRgb, pushUndo, rgbToHsv, showToast, updateButtons } from './utils.js';
+import { clampPan, getVisibleWidth } from './coords.js';
 import { updateLoupe } from './loupe.js';
 import { requestRender } from './renderer.js';
 import { fitToView, initViewport, resizeCanvas, zoomAt } from './viewport.js';
-import { initUI, redo, renderList, resetDraftAndInteraction, setTool, toggleHideAll, undo, updateCursor, updateDockIndicator } from './ui.js';
+import { initUI, redo, renderList, resetDraftAndInteraction, setSidebarCollapsed, setTool, toggleHideAll, undo, updateCursor, updateDockIndicator } from './ui.js';
 import { initColorPicker, positionColorPopover, syncColorUI } from './color-picker.js';
 import { initImageLoader } from './image-loader.js';
 import { initCanvasEvents } from './canvas-events.js';
 import { initShortcuts } from './shortcuts.js';
+import { restoreSession, saveSessionNow, scheduleSave } from './session.js';
 
 initUI();
 initColorPicker();
@@ -29,18 +30,21 @@ el.btnSnap.addEventListener('click', () => {
 state.snapEnabled = !state.snapEnabled;
 el.btnSnap.classList.toggle('active', state.snapEnabled);
 requestRender();
+scheduleSave();
 });
 
 el.btnGrid.addEventListener('click', () => {
 state.showGrid = !state.showGrid;
 el.btnGrid.classList.toggle('active', state.showGrid);
 requestRender();
+scheduleSave();
 });
 
 el.btnCrosshair.addEventListener('click', () => {
 state.showCrosshair = !state.showCrosshair;
 el.btnCrosshair.classList.toggle('active', state.showCrosshair);
 requestRender();
+scheduleSave();
 });
 
 el.btnHideAll.addEventListener('click', toggleHideAll);
@@ -59,6 +63,7 @@ resetDraftAndInteraction();
 updateButtons();
 renderList();
 requestRender();
+scheduleSave();
 showToast('Cleared all measurements');
 });
 
@@ -76,10 +81,43 @@ updateDockIndicator(true);
 if (state.colorOpen) positionColorPopover();
 });
 
-syncColorUI();
+window.addEventListener('pagehide', saveSessionNow);
+window.addEventListener('beforeunload', saveSessionNow);
+
+const restored = restoreSession({
+  onUI: () => {
+    const rgb = hexToRgb(state.color);
+    if (rgb) {
+      const nextHsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+      if (nextHsv.s > 0.001) state.hsv.h = nextHsv.h;
+      state.hsv.s = nextHsv.s;
+      state.hsv.v = nextHsv.v;
+    }
+    el.btnSnap.classList.toggle('active', state.snapEnabled);
+    el.btnGrid.classList.toggle('active', state.showGrid);
+    el.btnCrosshair.classList.toggle('active', state.showCrosshair);
+    setSidebarCollapsed(state.sidebarCollapsed);
+    setTool(state.tool, true);
+    syncColorUI();
+    updateButtons();
+  },
+  onImage: () => {
+    el.zoomReadout.textContent = Math.round(state.zoom * 100) + '%';
+    clampPan();
+    updateButtons();
+    renderList();
+    updateLoupe();
+    updateCursor();
+    requestRender();
+  }
+});
+
+if (!restored) {
+  syncColorUI();
+  updateButtons();
+}
 resizeCanvas();
 renderList();
 updateLoupe();
-updateButtons();
 updateCursor();
 requestAnimationFrame(() => updateDockIndicator(true));

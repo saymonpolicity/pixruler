@@ -8,6 +8,7 @@ import { getSnappedLineEnd, requestRender } from './renderer.js';
 import { zoomAt } from './viewport.js';
 import { openTextEditor, renderList, resetDraftAndInteraction, updateCursor } from './ui.js';
 import { applyColor } from './color-picker.js';
+import { scheduleSave } from './session.js';
 
 export function updatePointer(e) {
   const rect = el.canvas.getBoundingClientRect();
@@ -411,6 +412,7 @@ el.canvas.addEventListener('pointerup', (e) => {
   state.interaction = null;
   updateCursor();
   requestRender();
+  scheduleSave();
 });
 
 el.canvas.addEventListener('pointercancel', resetDraftAndInteraction);
