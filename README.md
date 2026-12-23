@@ -10,7 +10,6 @@
     <img src="https://img.shields.io/badge/modules-Vanilla_ES-F4F4F6?style=flat-square&labelColor=18181B&color=27272A" alt="Vanilla ES Modules" />
     <img src="https://img.shields.io/badge/dependencies-zero-F4F4F6?style=flat-square&labelColor=18181B&color=27272A" alt="Zero Dependencies" />
     <img src="https://img.shields.io/badge/canvas-HTML5_2D-F4F4F6?style=flat-square&labelColor=18181B&color=27272A" alt="HTML5 Canvas 2D" />
-    <img src="https://img.shields.io/badge/session-RAM_(sessionStorage)-F4F4F6?style=flat-square&labelColor=18181B&color=27272A" alt="sessionStorage RAM Persistence" />
     <a href="https://vercel.com">
       <img src="https://img.shields.io/badge/deploy-Vercel-F4F4F6?style=flat-square&labelColor=18181B&color=27272A" alt="Deployed on Vercel" />
     </a>
