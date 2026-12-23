@@ -1,30 +1,151 @@
 import { el, ctx, imgCanvas, checkerPattern, state } from './state.js';
-import { getDrawBounds, getLabel, hexToRgba, showToast } from './utils.js';
-import { imageToScreen } from './coords.js';
+import { clamp, getDrawBounds, getLabel, hexToRgba, showToast } from './utils.js';
+import { getVisibleWidth, imageToScreen, snapPixel } from './coords.js';
 import { findSmartEdgeSnap, applyAngleSnap } from './snap.js';
 
-export function drawPill(g, text, x, y, bg, fg, border, fontSize = 11) {
-  g.save();
-  g.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
-  const padX = Math.max(6, Math.round(fontSize * 0.55));
-  const h = Math.round(fontSize * 1.65);
-  const w = Math.ceil(g.measureText(text).width) + padX * 2;
-  const rx = Math.round(x - w / 2);
-  const ry = Math.round(y - h / 2);
+function getVisualMetrics(scale, isExport, isHighlighted) {
+  if (isExport) {
+    return {
+      fontSize: clamp(Math.round(Math.min(state.imgW, state.imgH) / 88), 9, 11),
+      lw: isHighlighted ? 1.5 : 1.25,
+      dotR: 2.0
+    };
+  }
+  const s = clamp(scale, 0.35, 1.0);
+  return {
+    fontSize: clamp(Math.round(10 * Math.pow(s, 0.72)), 7, 10),
+    lw: isHighlighted ? clamp(1.8 * Math.sqrt(s), 1.2, 1.8) : clamp(1.35 * Math.sqrt(s), 0.9, 1.4),
+    dotR: clamp(2.2 * s, 1.2, 2.3)
+  };
+}
 
+function measurePill(g, text, fontSize) {
+  g.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+  const padX = Math.max(4, Math.round(fontSize * 0.42));
+  const h = Math.round(fontSize * 1.5);
+  const w = Math.ceil(g.measureText(text).width) + padX * 2;
+  return { w, h, padX };
+}
+
+function drawPillBox(g, text, cx, cy, w, h, bg, fg, border, fontSize) {
+  const rx = Math.round(cx - w / 2);
+  const ry = Math.round(cy - h / 2);
   g.fillStyle = bg;
   g.beginPath();
-  g.roundRect(rx, ry, w, h, 5);
+  g.roundRect(rx, ry, w, h, 4);
   g.fill();
   if (border) {
     g.strokeStyle = border;
-    g.lineWidth = 1;
+    g.lineWidth = 0.85;
     g.stroke();
   }
+  g.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
   g.fillStyle = fg;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(text, rx + w / 2, ry + h / 2 + 0.5);
+  return { x: rx, y: ry, w, h };
+}
+
+export function drawPill(g, text, x, y, bg, fg, border, fontSize = 10) {
+  g.save();
+  const { w, h } = measurePill(g, text, fontSize);
+  drawPillBox(g, text, x, y, w, h, bg, fg, border, fontSize);
+  g.restore();
+}
+
+function overlapArea(a, b, margin) {
+  const ox = Math.min(a.x + a.w + margin, b.x + b.w + margin) - Math.max(a.x - margin, b.x - margin);
+  if (ox <= 0) return 0;
+  const oy = Math.min(a.y + a.h + margin, b.y + b.h + margin) - Math.max(a.y - margin, b.y - margin);
+  if (oy <= 0) return 0;
+  return ox * oy;
+}
+
+function clampCenterToBounds(cx, cy, w, h, bounds) {
+  const minCx = bounds.minX + w / 2 + 2;
+  const maxCx = bounds.maxX - w / 2 - 2;
+  const minCy = bounds.minY + h / 2 + 2;
+  const maxCy = bounds.maxY - h / 2 - 2;
+  const x = minCx > maxCx ? (bounds.minX + bounds.maxX) / 2 : clamp(cx, minCx, maxCx);
+  const y = minCy > maxCy ? (bounds.minY + bounds.maxY) / 2 : clamp(cy, minCy, maxCy);
+  return { x, y };
+}
+
+function placeAndDrawPills(g, pillQueue, bounds) {
+  if (!pillQueue || pillQueue.length === 0) return;
+  const sorted = [...pillQueue].sort((a, b) => (b.priority || 1) - (a.priority || 1));
+  const placed = [];
+  const margin = 2;
+
+  g.save();
+  for (const p of sorted) {
+    const { w, h } = measurePill(g, p.text, p.fontSize);
+    const oppX = p.anchorX * 2 - p.prefX;
+    const oppY = p.anchorY * 2 - p.prefY;
+
+    const candidates = [
+      { x: p.prefX, y: p.prefY },
+      { x: oppX, y: oppY }
+    ];
+
+    for (let ring = 1; ring <= 3; ring++) {
+      const dy = ring * (h + 3);
+      const dx = ring * (w * 0.65 + 4);
+      candidates.push(
+        { x: p.prefX, y: p.prefY - dy },
+        { x: p.prefX, y: p.prefY + dy },
+        { x: p.prefX + dx, y: p.prefY },
+        { x: p.prefX - dx, y: p.prefY },
+        { x: p.prefX + dx, y: p.prefY - dy },
+        { x: p.prefX - dx, y: p.prefY - dy },
+        { x: p.prefX + dx, y: p.prefY + dy },
+        { x: p.prefX - dx, y: p.prefY + dy }
+      );
+    }
+
+    let bestPos = null;
+    let bestOverlap = Infinity;
+    let bestDist = Infinity;
+
+    for (const raw of candidates) {
+      const c = clampCenterToBounds(raw.x, raw.y, w, h, bounds);
+      const rect = { x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w, h };
+      let total = 0;
+      for (const ex of placed) {
+        total += overlapArea(rect, ex, margin);
+      }
+      const dist = Math.hypot(c.x - p.prefX, c.y - p.prefY);
+      if (total === 0) {
+        bestPos = c;
+        bestOverlap = 0;
+        break;
+      }
+      if (total < bestOverlap || (total === bestOverlap && dist < bestDist)) {
+        bestOverlap = total;
+        bestDist = dist;
+        bestPos = c;
+      }
+    }
+
+    const shift = Math.hypot(bestPos.x - p.anchorX, bestPos.y - p.anchorY);
+    const rx = Math.round(bestPos.x - w / 2);
+    const ry = Math.round(bestPos.y - h / 2);
+
+    if (shift > Math.max(16, h * 1.2)) {
+      const nx = clamp(p.anchorX, rx, rx + w);
+      const ny = clamp(p.anchorY, ry, ry + h);
+      g.strokeStyle = 'rgba(255,255,255,0.38)';
+      g.lineWidth = 0.75;
+      g.beginPath();
+      g.moveTo(p.anchorX, p.anchorY);
+      g.lineTo(nx, ny);
+      g.stroke();
+    }
+
+    const drawn = drawPillBox(g, p.text, bestPos.x, bestPos.y, w, h, p.bg, p.fg, p.border, p.fontSize);
+    placed.push(drawn);
+  }
   g.restore();
 }
 
@@ -72,9 +193,8 @@ export function drawFreehandStroke(g, points, toScreen, color, lineWidth) {
   g.restore();
 }
 
-export function drawMeasurement(g, m, toScreen, scale, isExport, isSel, isHov) {
-  const fontSize = isExport ? Math.max(11, Math.min(18, Math.round(state.imgW / 58))) : 11;
-  const lw = isExport ? Math.max(1.5, fontSize / 8) : (isSel || isHov ? 2 : 1.5);
+export function drawMeasurement(g, m, toScreen, scale, isExport, isSel, isHov, pillQueue, priority = 1) {
+  const { fontSize, lw, dotR } = getVisualMetrics(scale, isExport, isSel || isHov);
   const col = m.color || '#FFFFFF';
 
   g.save();
@@ -91,16 +211,34 @@ export function drawMeasurement(g, m, toScreen, scale, isExport, isSel, isHov) {
     g.stroke();
 
     g.fillStyle = col;
-    g.beginPath(); g.arc(p1.x, p1.y, isExport ? lw * 1.4 : 2.6, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(p2.x, p2.y, isExport ? lw * 1.4 : 2.6, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(p1.x, p1.y, dotR, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(p2.x, p2.y, dotR, 0, Math.PI * 2); g.fill();
 
     const mx = (p1.x + p2.x) / 2;
     const my = (p1.y + p2.y) / 2;
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
     const d = Math.hypot(dx, dy) || 1;
-    const off = fontSize * 1.45;
-    drawPill(g, getLabel(m), mx + (-dy / d) * off, my + (dx / d) * off, 'rgba(9,9,11,0.92)', '#f4f4f5', col, fontSize);
+    const off = Math.max(fontSize * 1.2, 10);
+    const prefX = mx + (-dy / d) * off;
+    const prefY = my + (dx / d) * off;
+
+    if (pillQueue) {
+      pillQueue.push({
+        text: getLabel(m),
+        anchorX: mx,
+        anchorY: my,
+        prefX,
+        prefY,
+        bg: 'rgba(9,9,11,0.92)',
+        fg: '#f4f4f5',
+        border: col,
+        fontSize,
+        priority
+      });
+    } else {
+      drawPill(g, getLabel(m), prefX, prefY, 'rgba(9,9,11,0.92)', '#f4f4f5', col, fontSize);
+    }
 
     if (!isExport && isSel) {
       drawSquareHandle(g, p1.x, p1.y, col);
@@ -118,7 +256,7 @@ export function drawMeasurement(g, m, toScreen, scale, isExport, isSel, isHov) {
     g.fillRect(x, y, w, h);
 
     g.strokeStyle = col;
-    g.lineWidth = isExport ? Math.max(1, fontSize / 9) : 1.25;
+    g.lineWidth = lw;
     g.setLineDash([4, 3]);
     g.strokeRect(x, y, w, h);
 
@@ -128,7 +266,26 @@ export function drawMeasurement(g, m, toScreen, scale, isExport, isSel, isHov) {
     g.stroke();
     g.setLineDash([]);
 
-    drawPill(g, getLabel(m), x + w / 2, y - fontSize * 1.2, 'rgba(9,9,11,0.92)', '#f4f4f5', col, fontSize);
+    const anchorX = x + w / 2;
+    const anchorY = y;
+    const prefY = y - Math.max(fontSize * 1.05, 9);
+
+    if (pillQueue) {
+      pillQueue.push({
+        text: getLabel(m),
+        anchorX,
+        anchorY,
+        prefX: anchorX,
+        prefY,
+        bg: 'rgba(9,9,11,0.92)',
+        fg: '#f4f4f5',
+        border: col,
+        fontSize,
+        priority
+      });
+    } else {
+      drawPill(g, getLabel(m), anchorX, prefY, 'rgba(9,9,11,0.92)', '#f4f4f5', col, fontSize);
+    }
 
     if (!isExport && isSel) {
       drawSquareHandle(g, x, y, col);
@@ -153,13 +310,14 @@ export function drawMeasurement(g, m, toScreen, scale, isExport, isSel, isHov) {
   } else if (m.type === 'text') {
     const p = toScreen(m.x, m.y);
     const lines = (m.text || '').split('\n');
-    g.font = `500 ${fontSize}px "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-    const lineH = Math.round(fontSize * 1.45);
-    const padX = 9;
-    const padY = 6;
+    const textSize = Math.max(fontSize, 9);
+    g.font = `500 ${textSize}px "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    const lineH = Math.round(textSize * 1.45);
+    const padX = 8;
+    const padY = 5;
     let maxW = 0;
     for (const ln of lines) maxW = Math.max(maxW, Math.ceil(g.measureText(ln).width));
-    const boxW = Math.max(36, maxW + padX * 2);
+    const boxW = Math.max(32, maxW + padX * 2);
     const boxH = lines.length * lineH + padY * 2;
     const bx = Math.round(p.x + 10);
     const by = Math.round(p.y - boxH / 2);
@@ -173,15 +331,15 @@ export function drawMeasurement(g, m, toScreen, scale, isExport, isSel, isHov) {
 
     g.fillStyle = col;
     g.beginPath();
-    g.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    g.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
     g.fill();
 
     g.fillStyle = 'rgba(17,17,19,0.95)';
     g.beginPath();
-    g.roundRect(bx, by, boxW, boxH, 6);
+    g.roundRect(bx, by, boxW, boxH, 5);
     g.fill();
     g.strokeStyle = isSel ? '#ffffff' : col;
-    g.lineWidth = isSel ? 1.75 : 1;
+    g.lineWidth = isSel ? 1.5 : 1;
     g.stroke();
 
     g.fillStyle = '#f4f4f5';
@@ -261,8 +419,8 @@ export function render() {
       ctx.lineWidth = state.zoom >= 4 ? 1.5 : 1;
       ctx.strokeRect(sx, sy, state.zoom, state.zoom);
 
-      drawPill(ctx, `X:${px}`, sx + state.zoom / 2, Math.max(14, iy - 14), 'rgba(17,17,19,0.92)', '#f4f4f5', 'rgba(255,255,255,0.16)', 10);
-      drawPill(ctx, `Y:${py}`, Math.max(26, ix - 26), sy + state.zoom / 2, 'rgba(17,17,19,0.92)', '#f4f4f5', 'rgba(255,255,255,0.16)', 10);
+      drawPill(ctx, `X:${px}`, sx + state.zoom / 2, Math.max(14, iy - 14), 'rgba(17,17,19,0.92)', '#f4f4f5', 'rgba(255,255,255,0.16)', 9);
+      drawPill(ctx, `Y:${py}`, Math.max(26, ix - 26), sy + state.zoom / 2, 'rgba(17,17,19,0.92)', '#f4f4f5', 'rgba(255,255,255,0.16)', 9);
       ctx.restore();
     }
   }
@@ -272,16 +430,19 @@ export function render() {
   ctx.strokeRect(Math.round(ix) + 0.5, Math.round(iy) + 0.5, Math.round(iw) - 1, Math.round(ih) - 1);
 
   if (!state.hideAll) {
+    const pillQueue = [];
     for (const m of state.measurements) {
       if (!m.visible) continue;
-      drawMeasurement(ctx, m, imageToScreen, state.zoom, false, m.id === state.selectedId, m.id === state.hoveredId);
+      const isSel = m.id === state.selectedId;
+      const isHov = m.id === state.hoveredId;
+      drawMeasurement(ctx, m, imageToScreen, state.zoom, false, isSel, isHov, pillQueue, isSel || isHov ? 2 : 1);
     }
 
     if (state.draft) {
       const d = state.draft;
       if (d.type === 'line') {
         const snapped = getSnappedLineEnd(d.p1.x, d.p1.y);
-        drawMeasurement(ctx, { type: 'line', x1: d.p1.x, y1: d.p1.y, x2: snapped.x, y2: snapped.y, color: state.color }, imageToScreen, state.zoom, false, false, true);
+        drawMeasurement(ctx, { type: 'line', x1: d.p1.x, y1: d.p1.y, x2: snapped.x, y2: snapped.y, color: state.color }, imageToScreen, state.zoom, false, false, true, pillQueue, 3);
         const sp = imageToScreen(d.p1.x, d.p1.y);
         drawSquareHandle(ctx, sp.x, sp.y, state.color);
       } else if (d.type === 'box') {
@@ -293,7 +454,7 @@ export function render() {
           x2: Math.max(d.p1.x, px.x) + 1,
           y2: Math.max(d.p1.y, px.y) + 1,
           color: state.color
-        }, imageToScreen, state.zoom, false, false, true);
+        }, imageToScreen, state.zoom, false, false, true, pillQueue, 3);
       }
     }
 
@@ -310,17 +471,23 @@ export function render() {
       const pB = imageToScreen(r.px + 0.5, r.bottom);
       ctx.save();
       ctx.strokeStyle = state.color;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.25;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
       ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y);
       ctx.moveTo(pT.x, pT.y); ctx.lineTo(pB.x, pB.y);
       ctx.stroke();
       ctx.setLineDash([]);
-      drawPill(ctx, `${r.hLen} px`, (pL.x + pR.x) / 2, pL.y - 15, 'rgba(9,9,11,0.92)', '#f4f4f5', state.color, 10);
-      drawPill(ctx, `${r.vLen} px`, pT.x + 28, (pT.y + pB.y) / 2, 'rgba(9,9,11,0.92)', '#f4f4f5', state.color, 10);
       ctx.restore();
+      const { fontSize } = getVisualMetrics(state.zoom, false, true);
+      pillQueue.push(
+        { text: `${r.hLen}px`, anchorX: (pL.x + pR.x) / 2, anchorY: pL.y, prefX: (pL.x + pR.x) / 2, prefY: pL.y - 13, bg: 'rgba(9,9,11,0.92)', fg: '#f4f4f5', border: state.color, fontSize, priority: 3 },
+        { text: `${r.vLen}px`, anchorX: pT.x, anchorY: (pT.y + pB.y) / 2, prefX: pT.x + 26, prefY: (pT.y + pB.y) / 2, bg: 'rgba(9,9,11,0.92)', fg: '#f4f4f5', border: state.color, fontSize, priority: 3 }
+      );
     }
+
+    const bounds = { minX: 0, minY: 0, maxX: getVisibleWidth(), maxY: state.viewH };
+    placeAndDrawPills(ctx, pillQueue, bounds);
 
     if (state.snapInfo && (state.snapInfo.snappedX || state.snapInfo.snappedY) && state.pointerInside && !state.eyedropperActive) {
       const sp = imageToScreen(state.snapInfo.x, state.snapInfo.y);
@@ -372,10 +539,12 @@ export function exportPNG() {
   g.drawImage(imgCanvas, 0, 0);
 
   if (!state.hideAll) {
+    const pillQueue = [];
     for (const m of state.measurements) {
       if (!m.visible) continue;
-      drawMeasurement(g, m, (x, y) => ({ x, y }), 1, true, false, false);
+      drawMeasurement(g, m, (x, y) => ({ x, y }), 1, true, false, false, pillQueue, 1);
     }
+    placeAndDrawPills(g, pillQueue, { minX: 0, minY: 0, maxX: state.imgW, maxY: state.imgH });
   }
 
   const a = document.createElement('a');

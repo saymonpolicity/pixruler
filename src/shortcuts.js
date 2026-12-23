@@ -3,7 +3,7 @@ import { cloneAll, pushUndo, r1, showToast, updateButtons } from './utils.js';
 import { computeAutoRays } from './snap.js';
 import { requestRender } from './renderer.js';
 import { fitToView } from './viewport.js';
-import { renderList, resetDraftAndInteraction, setSidebarCollapsed, setTool, toggleHideAll, updateCursor } from './ui.js';
+import { renderList, resetDraftAndInteraction, redo, setSidebarCollapsed, setTool, toggleHideAll, undo, updateCursor } from './ui.js';
 import { setColorPopoverOpen } from './color-picker.js';
 
 export function initShortcuts() {
