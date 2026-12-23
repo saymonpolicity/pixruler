@@ -14,6 +14,9 @@
     <a href="https://vercel.com">
       <img src="https://img.shields.io/badge/deploy-Vercel-F4F4F6?style=flat-square&labelColor=18181B&color=27272A" alt="Deployed on Vercel" />
     </a>
+    <a href="./LICENSE">
+      <img src="https://img.shields.io/badge/license-MIT-F4F4F6?style=flat-square&labelColor=18181B&color=27272A" alt="MIT License" />
+    </a>
   </p>
 </div>
 
@@ -144,3 +147,7 @@ pixruler/
     ├── shortcuts.js        # Keyboard shortcuts and modifier state
     └── main.js             # App initialization and session restore wiring
 ```
+
+## License
+
+Released under the [MIT License](./LICENSE).
