@@ -20,9 +20,9 @@ header.topbar {
   align-items: center;
   gap: 8px;
   font-family: var(--brand-font);
-  font-weight: 700;
-  font-size: 14.5px;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  font-size: 15.5px;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   white-space: nowrap;
   padding: 0 2px;
