@@ -1,0 +1,115 @@
+header.topbar {
+  height: 48px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.bar-left { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar-center { justify-self: center; display: flex; align-items: center; gap: 8px; }
+.bar-right { justify-self: end; display: flex; align-items: center; gap: 8px; }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--brand-font);
+  font-weight: 700;
+  font-size: 14.5px;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+.brand svg {
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.v-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+main.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+aside.sidebar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 296px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  opacity: 1;
+  transform: translateX(0);
+  transition: transform 240ms var(--ease-drawer), opacity 180ms ease;
+  will-change: transform, opacity;
+  z-index: 24;
+}
+
+aside.sidebar.collapsed {
+  transform: translateX(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.canvas-wrap {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  min-width: 0;
+}
+
+#mainCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+@media (max-width: 1120px) {
+  header.topbar .bar-center .btn > span,
+  header.topbar #btnExport > span {
+    display: none;
+  }
+  header.topbar #btnExport {
+    width: 30px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 820px) {
+  header.topbar {
+    display: flex;
+    justify-content: space-between;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 0 12px;
+  }
+  header.topbar .brand > span,
+  header.topbar .bar-center .btn > kbd {
+    display: none;
+  }
+}
