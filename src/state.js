@@ -1,5 +1,6 @@
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 64;
+export const DEFAULT_ZOOM = 0.85;
 export const LOUPE_GRID = 11;
 export const LOUPE_CELL = 10;
 export const DRAG_THRESHOLD = 4;
@@ -30,7 +31,6 @@ export const el = {
   toast: $('toast'),
   tooltip: $('uiTooltip'),
   btnOpen: $('btnOpen'),
-  btnExport: $('btnExport'),
   emptyUpload: $('emptyUpload'),
   toolDock: $('toolDock'),
   dockIndicator: $('dockIndicator'),
@@ -101,7 +101,7 @@ export const state = {
   viewW: 0,
   viewH: 0,
   dpr: window.devicePixelRatio || 1,
-  zoom: 1,
+  zoom: DEFAULT_ZOOM,
   offsetX: 0,
   offsetY: 0,
 

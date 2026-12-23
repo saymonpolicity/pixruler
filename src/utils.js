@@ -59,7 +59,6 @@ export function pushUndo(snapshot) {
 export function updateButtons() {
   el.btnUndo.disabled = state.undoStack.length === 0;
   el.btnRedo.disabled = state.redoStack.length === 0;
-  el.btnExport.disabled = !state.hasImage;
   el.btnHideAll.classList.toggle('active', state.hideAll);
   el.btnListHideAll.classList.toggle('active', state.hideAll);
   el.hiddenBanner.classList.toggle('visible', state.hasImage && state.hideAll);

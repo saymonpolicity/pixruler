@@ -1,5 +1,5 @@
 import { el, ctx, imgCanvas, checkerPattern, state } from './state.js';
-import { clamp, getDrawBounds, getLabel, hexToRgba, showToast } from './utils.js';
+import { clamp, getDrawBounds, getLabel, hexToRgba } from './utils.js';
 import { getVisibleWidth, imageToScreen, snapPixel } from './coords.js';
 import { findSmartEdgeSnap, applyAngleSnap } from './snap.js';
 
@@ -527,29 +527,4 @@ export function getSnappedLineEnd(x1, y1) {
   const edge = findSmartEdgeSnap(state.pointerIx, state.pointerIy);
   state.snapInfo = edge;
   return applyAngleSnap(x1, y1, edge.x, edge.y, state.shiftPressed);
-}
-
-export function exportPNG() {
-  if (!state.hasImage) return;
-  const out = document.createElement('canvas');
-  out.width = state.imgW;
-  out.height = state.imgH;
-  const g = out.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(imgCanvas, 0, 0);
-
-  if (!state.hideAll) {
-    const pillQueue = [];
-    for (const m of state.measurements) {
-      if (!m.visible) continue;
-      drawMeasurement(g, m, (x, y) => ({ x, y }), 1, true, false, false, pillQueue, 1);
-    }
-    placeAndDrawPills(g, pillQueue, { minX: 0, minY: 0, maxX: state.imgW, maxY: state.imgH });
-  }
-
-  const a = document.createElement('a');
-  a.download = 'pixruler-export.png';
-  a.href = out.toDataURL('image/png');
-  a.click();
-  showToast('Exported: pixruler-export.png');
 }

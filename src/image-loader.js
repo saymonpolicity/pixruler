@@ -1,7 +1,7 @@
 import { el, imgCanvas, imgCtx, state } from './state.js';
 import { showToast, updateButtons } from './utils.js';
 import { updateLoupe } from './loupe.js';
-import { fitToView } from './viewport.js';
+import { resetZoom } from './viewport.js';
 import { closeTextEditor, renderList, resetDraftAndInteraction } from './ui.js';
 
 export function setImage(source, w, h) {
@@ -28,7 +28,7 @@ export function setImage(source, w, h) {
   el.emptyState.classList.add('hidden');
   updateButtons();
   renderList();
-  fitToView();
+  resetZoom();
   updateLoupe();
 }
 

@@ -1,4 +1,4 @@
-import { el, state, MIN_ZOOM, MAX_ZOOM } from './state.js';
+import { el, state, MIN_ZOOM, MAX_ZOOM, DEFAULT_ZOOM } from './state.js';
 import { clamp } from './utils.js';
 import { screenToImage, getVisibleWidth, clampPan } from './coords.js';
 import { updateLoupe } from './loupe.js';
@@ -29,6 +29,18 @@ export function zoomAt(targetZoom, sx, sy) {
   state.pointerIx = pt.x;
   state.pointerIy = pt.y;
   updateLoupe();
+  requestRender();
+}
+
+export function resetZoom() {
+  if (!state.hasImage) return;
+  const vw = getVisibleWidth();
+  const vh = Math.max(1, state.viewH);
+  state.zoom = DEFAULT_ZOOM;
+  state.offsetX = (vw - state.imgW * DEFAULT_ZOOM) / 2;
+  state.offsetY = (vh - state.imgH * DEFAULT_ZOOM) / 2 - 18;
+  clampPan();
+  el.zoomReadout.textContent = Math.round(state.zoom * 100) + '%';
   requestRender();
 }
 
