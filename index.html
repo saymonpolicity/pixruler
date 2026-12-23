@@ -291,7 +291,7 @@
   }
   .zoom-val:active { transform: scale(0.97); }
 
-  /* ================= Workspace & Collapsible Left Sidebar ================= */
+  /* ================= Workspace & Right Overlay Sidebar (zero canvas flicker) ================= */
   main.workspace {
     flex: 1;
     display: flex;
@@ -300,36 +300,26 @@
     position: relative;
   }
 
-  .sidebar-shell {
-    width: 296px;
-    flex-shrink: 0;
-    overflow: hidden;
-    border-right: 1px solid var(--border);
-    background: var(--bg-panel);
-    transition: width 260ms var(--ease-drawer), border-color 220ms ease;
-    position: relative;
-    z-index: 20;
-  }
-
-  .sidebar-shell.collapsed {
-    width: 0;
-    border-right-color: transparent;
-  }
-
   aside.sidebar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
     width: 296px;
-    height: 100%;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     min-height: 0;
     opacity: 1;
     transform: translateX(0);
-    transition: transform 260ms var(--ease-drawer), opacity 180ms ease;
+    transition: transform 240ms var(--ease-drawer), opacity 180ms ease;
     will-change: transform, opacity;
+    z-index: 24;
   }
 
-  .sidebar-shell.collapsed aside.sidebar {
-    transform: translateX(-20px);
+  aside.sidebar.collapsed {
+    transform: translateX(100%);
     opacity: 0;
     pointer-events: none;
   }
@@ -690,6 +680,8 @@
   /* ================= Canvas Workspace ================= */
   .canvas-wrap {
     flex: 1;
+    width: 100%;
+    height: 100%;
     position: relative;
     overflow: hidden;
     background: var(--bg-canvas);
@@ -703,28 +695,27 @@
     touch-action: none;
   }
 
-  /* Floating Expand Sidebar Button (appears when sidebar is collapsed) */
+  /* Floating Expand Sidebar Icon Button (appears top-right when sidebar is collapsed) */
   #btnExpandSidebar {
     position: absolute;
     top: 16px;
-    left: 16px;
+    right: 16px;
+    width: 34px;
     height: 34px;
-    padding: 0 11px;
+    padding: 0;
     border-radius: var(--r-md);
     border: 1px solid var(--border-strong);
     background: rgba(17, 17, 19, 0.94);
     color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 500;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    justify-content: center;
     cursor: pointer;
     box-shadow: var(--shadow-float);
     z-index: 26;
     opacity: 0;
     visibility: hidden;
-    transform: translateX(-8px) scale(0.97);
+    transform: translateX(8px) scale(0.97);
     pointer-events: none;
     transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, visibility 0ms linear 220ms;
   }
@@ -753,12 +744,17 @@
     position: absolute;
     left: 50%;
     bottom: 16px;
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% - 148px));
+    transition: transform 240ms var(--ease-drawer);
     z-index: 28;
     display: flex;
     flex-direction: column;
     align-items: center;
     pointer-events: none;
+  }
+
+  main.workspace.sidebar-collapsed .bottom-dock-wrap {
+    transform: translateX(-50%);
   }
 
   #toolDock {
@@ -1057,6 +1053,65 @@
     border-color: var(--border-strong);
   }
 
+  .cp-width-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 2px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .cp-width-label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  .cp-width-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .width-btn {
+    width: 28px;
+    height: 26px;
+    border-radius: var(--r-sm);
+    border: 1px solid transparent;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, transform 120ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .width-btn:hover:not(.active) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+  }
+
+  .width-btn:active {
+    transform: scale(0.94);
+  }
+
+  .width-btn.active {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+
+  .width-dot {
+    border-radius: var(--r-pill);
+    background: currentColor;
+    display: block;
+  }
+
   /* ================= Empty State ================= */
   #emptyState {
     position: absolute;
@@ -1068,6 +1123,15 @@
     padding: 24px;
     z-index: 15;
     transition: opacity 220ms var(--ease-out);
+  }
+
+  .empty-card {
+    transform: translateX(-148px);
+    transition: transform 240ms var(--ease-drawer);
+  }
+
+  main.workspace.sidebar-collapsed .empty-card {
+    transform: translateX(0);
   }
 
   #emptyState.hidden {
@@ -1167,12 +1231,20 @@
   #hiddenBanner {
     top: 16px;
     cursor: pointer;
-    transform: translate(-50%, -8px) scale(0.97);
+    transform: translate(calc(-50% - 148px), -8px) scale(0.97);
   }
 
   #hiddenBanner.visible {
     opacity: 1;
     pointer-events: auto;
+    transform: translate(calc(-50% - 148px), 0) scale(1);
+  }
+
+  main.workspace.sidebar-collapsed #hiddenBanner {
+    transform: translate(-50%, -8px) scale(0.97);
+  }
+
+  main.workspace.sidebar-collapsed #hiddenBanner.visible {
     transform: translate(-50%, 0) scale(1);
   }
 
@@ -1185,12 +1257,20 @@
 
   #draftBanner {
     bottom: 72px;
-    transform: translate(-50%, 8px) scale(0.97);
+    transform: translate(calc(-50% - 148px), 8px) scale(0.97);
   }
 
   #draftBanner.visible {
     opacity: 1;
     pointer-events: auto;
+    transform: translate(calc(-50% - 148px), 0) scale(1);
+  }
+
+  main.workspace.sidebar-collapsed #draftBanner {
+    transform: translate(-50%, 8px) scale(0.97);
+  }
+
+  main.workspace.sidebar-collapsed #draftBanner.visible {
     transform: translate(-50%, 0) scale(1);
   }
 
@@ -1312,7 +1392,7 @@
   #toast {
     position: absolute;
     top: 16px;
-    right: 16px;
+    left: 16px;
     transform: translateY(-6px);
     background: var(--bg-elevated);
     border: 1px solid var(--border-strong);
@@ -1412,8 +1492,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sidebar-shell,
     aside.sidebar,
+    .bottom-dock-wrap,
+    .empty-card,
     .dock-indicator,
     #colorPopover,
     #textEditorBox,
@@ -1429,10 +1510,7 @@
       transition-duration: 120ms !important;
       animation: none !important;
     }
-    .sidebar-shell.collapsed aside.sidebar,
     #btnExpandSidebar,
-    #hiddenBanner,
-    #draftBanner,
     #toast {
       transform: none !important;
     }
@@ -1446,13 +1524,6 @@
   <!-- ================= Top Bar ================= -->
   <header class="topbar">
     <div class="bar-left">
-      <button class="btn icon-only subtle" id="btnToggleSidebar" type="button" aria-label="Toggle left panel" data-tip="Toggle Panel" data-tip-kbd="\" data-tip-pos="bottom">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="2"/>
-          <line x1="9" y1="3" x2="9" y2="21"/>
-        </svg>
-      </button>
-
       <div class="brand" data-tip="PixRuler — Precision Pixel Measurement" data-tip-pos="bottom">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
@@ -1564,90 +1635,17 @@
   </header>
 
   <!-- ================= Workspace ================= -->
-  <main class="workspace">
-    <!-- Collapsible Left Inspector Sidebar -->
-    <div class="sidebar-shell" id="sidebarShell">
-      <aside class="sidebar" id="sidebar" aria-label="Inspector sidebar">
-        <section class="panel-block">
-          <div class="panel-header">
-            <h2 class="panel-title">Pixel</h2>
-            <button class="mini-btn" id="btnCollapseSidebar" type="button" aria-label="Collapse panel" data-tip="Collapse Panel" data-tip-kbd="\" data-tip-pos="right">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6"/>
-              </svg>
-            </button>
-          </div>
-          <div class="loupe-grid">
-            <canvas id="loupeCanvas" width="110" height="110"></canvas>
-            <div class="pixel-fields">
-              <div class="xy-row">
-                <div class="stat-box mono"><span class="lbl">X</span><span id="infoX">—</span></div>
-                <div class="stat-box mono"><span class="lbl">Y</span><span id="infoY">—</span></div>
-              </div>
-              <button class="copy-field mono" id="btnCopyHex" type="button" data-tip="Copy HEX" data-tip-pos="right">
-                <span class="copy-field-left">
-                  <span class="color-dot" id="hexDot"></span>
-                  <span class="val" id="infoHex">#000000</span>
-                </span>
-                <svg class="copy-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="9" y="9" width="13" height="13" rx="2"/>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                </svg>
-              </button>
-              <button class="copy-field mono" id="btnCopyRgb" type="button" data-tip="Copy RGB" data-tip-pos="right">
-                <span class="val" id="infoRgb">RGB(0, 0, 0)</span>
-                <svg class="copy-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="9" y="9" width="13" height="13" rx="2"/>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section class="list-block">
-          <div class="panel-header">
-            <h2 class="panel-title">Measurements <span class="count-pill" id="mCount">0</span></h2>
-            <div class="panel-header-actions">
-              <button class="mini-btn" id="btnListHideAll" type="button" aria-label="Hide or show all measurements" data-tip="Hide / Show All" data-tip-kbd="Tab" data-tip-pos="top">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-              </button>
-              <button class="mini-btn" id="btnClearAll" type="button" aria-label="Clear all measurements" data-tip="Clear All" data-tip-pos="top">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="3 6 5 6 21 6"/>
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div class="m-list" id="mList"></div>
-        </section>
-
-        <footer class="sidebar-footer">
-          <div class="hint-item"><span>Pan</span><kbd>LMB</kbd></div>
-          <div class="hint-item"><span>Measure</span><kbd>RMB</kbd></div>
-          <div class="hint-item"><span>Zoom</span><kbd>Wheel</kbd></div>
-          <div class="hint-item"><span>Snap</span><kbd>S</kbd></div>
-          <div class="hint-item"><span>Hide All</span><kbd>Tab</kbd></div>
-          <div class="hint-item"><span>Panel</span><kbd>\</kbd></div>
-        </footer>
-      </aside>
-    </div>
-
-    <!-- Canvas Area -->
+  <main class="workspace" id="workspace">
+    <!-- Canvas Area (permanently full-size to prevent resize flicker) -->
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="mainCanvas"></canvas>
 
-      <!-- Floating Expand Sidebar Button -->
-      <button id="btnExpandSidebar" type="button" aria-label="Show left panel" aria-hidden="true" tabindex="-1" data-tip="Show Panel" data-tip-kbd="\" data-tip-pos="right">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <!-- Floating Expand Sidebar Button (icon-only, top-right) -->
+      <button id="btnExpandSidebar" type="button" aria-label="Show panel" aria-hidden="true" tabindex="-1" data-tip="Show Panel" data-tip-kbd="\" data-tip-pos="left">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="2"/>
-          <line x1="9" y1="3" x2="9" y2="21"/>
+          <line x1="15" y1="3" x2="15" y2="21"/>
         </svg>
-        <span>Panel</span>
       </button>
 
       <!-- Hidden Measurements Banner -->
@@ -1708,6 +1706,16 @@
             <div class="cp-preview" id="cpPreview"></div>
             <input id="cpHexInput" type="text" maxlength="7" value="#FFFFFF" aria-label="HEX color value" spellcheck="false" autocomplete="off">
           </div>
+
+          <div class="cp-width-row" role="group" aria-label="Stroke width">
+            <span class="cp-width-label">Width</span>
+            <div class="cp-width-btns">
+              <button class="width-btn" data-width="1.5" type="button" aria-label="1.5px stroke width" data-tip="1.5 px" data-tip-pos="top"><span class="width-dot" style="width:4px;height:4px;"></span></button>
+              <button class="width-btn active" data-width="2.5" type="button" aria-label="2.5px stroke width" data-tip="2.5 px" data-tip-pos="top"><span class="width-dot" style="width:6px;height:6px;"></span></button>
+              <button class="width-btn" data-width="4" type="button" aria-label="4px stroke width" data-tip="4 px" data-tip-pos="top"><span class="width-dot" style="width:8px;height:8px;"></span></button>
+              <button class="width-btn" data-width="6" type="button" aria-label="6px stroke width" data-tip="6 px" data-tip-pos="top"><span class="width-dot" style="width:11px;height:11px;"></span></button>
+            </div>
+          </div>
         </div>
 
         <nav id="toolDock" role="radiogroup" aria-label="Measurement tools">
@@ -1738,23 +1746,23 @@
             </svg>
           </button>
 
-          <button id="btnColorPicker" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Stroke color palette" data-tip="Stroke Color" data-tip-pos="top">
+          <button id="btnColorPicker" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Stroke color palette" data-tip="Stroke Color & Width" data-tip-pos="top">
             <span class="color-trigger-ring">
               <span class="color-trigger-dot" id="colorTriggerDot"></span>
             </span>
+          </button>
+
+          <button class="tool-btn" data-tool="draw" type="button" role="radio" aria-checked="false" aria-label="Freehand draw tool" data-tip="Freehand Draw" data-tip-kbd="P" data-tip-pos="top">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+              <path d="m15 5 4 4"/>
+            </svg>
           </button>
 
           <button class="tool-btn" data-tool="box" type="button" role="radio" aria-checked="false" aria-label="Box measurement tool" data-tip="Box W×H" data-tip-kbd="M" data-tip-pos="top">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3 2.5"/>
               <line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="2 2"/>
-            </svg>
-          </button>
-
-          <button class="tool-btn" data-tool="radius" type="button" role="radio" aria-checked="false" aria-label="Corner radius tool" data-tip="Corner Radius · Ctrl+RMB Auto-Detect" data-tip-kbd="R" data-tip-pos="top">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 19v-7a7 7 0 0 1 7-7h7"/>
-              <circle cx="12.5" cy="12.5" r="2"/>
             </svg>
           </button>
 
@@ -1792,14 +1800,14 @@
             </svg>
           </div>
           <h1>PixRuler</h1>
-          <p>Offline pixel measurement tool with perceptual edge snapping, Figma-style <code>border-radius</code> handles, annotations, and an 11×11 loupe.</p>
+          <p>Offline pixel measurement tool with perceptual edge snapping, freehand drawing, annotations, and an 11×11 loupe.</p>
           <div class="empty-actions">
             <button class="btn primary" id="emptyUpload" type="button">Upload Image</button>
             <button class="btn" id="emptySample" type="button">Open Sample UI</button>
           </div>
           <div class="empty-hint">
             Paste screenshot with <kbd>Ctrl+V</kbd> or drop a file anywhere<br>
-            <kbd>LMB</kbd> pan · <kbd>RMB</kbd> measure · <kbd>Wheel</kbd> zoom
+            <kbd>LMB</kbd> pan · <kbd>RMB</kbd> measure / draw · <kbd>Wheel</kbd> zoom
           </div>
         </div>
       </div>
@@ -1816,6 +1824,76 @@
 
       <div id="toast" role="status" aria-live="polite"></div>
     </div>
+
+    <!-- Right Overlay Inspector Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Inspector panel">
+      <section class="panel-block">
+        <div class="panel-header">
+          <h2 class="panel-title">Pixel</h2>
+          <button class="mini-btn" id="btnCollapseSidebar" type="button" aria-label="Collapse panel" data-tip="Collapse Panel" data-tip-kbd="\" data-tip-pos="left">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+        <div class="loupe-grid">
+          <canvas id="loupeCanvas" width="110" height="110"></canvas>
+          <div class="pixel-fields">
+            <div class="xy-row">
+              <div class="stat-box mono"><span class="lbl">X</span><span id="infoX">—</span></div>
+              <div class="stat-box mono"><span class="lbl">Y</span><span id="infoY">—</span></div>
+            </div>
+            <button class="copy-field mono" id="btnCopyHex" type="button" data-tip="Copy HEX" data-tip-pos="left">
+              <span class="copy-field-left">
+                <span class="color-dot" id="hexDot"></span>
+                <span class="val" id="infoHex">#000000</span>
+              </span>
+              <svg class="copy-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+            <button class="copy-field mono" id="btnCopyRgb" type="button" data-tip="Copy RGB" data-tip-pos="left">
+              <span class="val" id="infoRgb">RGB(0, 0, 0)</span>
+              <svg class="copy-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="list-block">
+        <div class="panel-header">
+          <h2 class="panel-title">Measurements <span class="count-pill" id="mCount">0</span></h2>
+          <div class="panel-header-actions">
+            <button class="mini-btn" id="btnListHideAll" type="button" aria-label="Hide or show all measurements" data-tip="Hide / Show All" data-tip-kbd="Tab" data-tip-pos="top">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+            <button class="mini-btn" id="btnClearAll" type="button" aria-label="Clear all measurements" data-tip="Clear All" data-tip-pos="top">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="m-list" id="mList"></div>
+      </section>
+
+      <footer class="sidebar-footer">
+        <div class="hint-item"><span>Pan</span><kbd>LMB</kbd></div>
+        <div class="hint-item"><span>Measure</span><kbd>RMB</kbd></div>
+        <div class="hint-item"><span>Draw</span><kbd>P</kbd></div>
+        <div class="hint-item"><span>Snap</span><kbd>S</kbd></div>
+        <div class="hint-item"><span>Hide All</span><kbd>Tab</kbd></div>
+        <div class="hint-item"><span>Panel</span><kbd>\</kbd></div>
+      </footer>
+    </aside>
   </main>
 </div>
 
@@ -1832,14 +1910,13 @@
   const LOUPE_CELL = 10; // 11 * 10 = 110px
   const DRAG_THRESHOLD = 4;
   const HISTORY_LIMIT = 80;
-  const RADIUS_HANDLE_MIN_SCREEN = 14;
+  const SIDEBAR_WIDTH = 296;
 
   const $ = (id) => document.getElementById(id);
 
   const el = {
-    sidebarShell: $('sidebarShell'),
+    workspace: $('workspace'),
     sidebar: $('sidebar'),
-    btnToggleSidebar: $('btnToggleSidebar'),
     btnCollapseSidebar: $('btnCollapseSidebar'),
     btnExpandSidebar: $('btnExpandSidebar'),
     canvasWrap: $('canvasWrap'),
@@ -1878,6 +1955,7 @@
     cpSwatches: Array.from(document.querySelectorAll('#cpSwatches .swatch')),
     cpPreview: $('cpPreview'),
     cpHexInput: $('cpHexInput'),
+    cpWidthBtns: Array.from(document.querySelectorAll('.width-btn[data-width]')),
     btnSnap: $('btnSnap'),
     btnGrid: $('btnGrid'),
     btnCrosshair: $('btnCrosshair'),
@@ -1935,8 +2013,9 @@
     offsetY: 0,
 
     sidebarCollapsed: false,
-    tool: 'line', // select | hand | line | box | radius | text
+    tool: 'line', // select | hand | line | draw | box | text
     color: '#FFFFFF',
+    strokeWidth: 2.5,
     colorOpen: false,
     eyedropperActive: false,
     hsv: { h: 0, s: 0, v: 1 },
@@ -1972,7 +2051,6 @@
 
     snapInfo: null,
     autoRayPreview: null,
-    autoRadiusPreview: null,
 
     currentHex: '#000000',
     currentRgb: 'RGB(0, 0, 0)',
@@ -2083,29 +2161,26 @@
     state.draft = null;
     state.snapInfo = null;
     state.autoRayPreview = null;
-    state.autoRadiusPreview = null;
     updateButtons();
     updateCursor();
     requestRender();
   }
 
   /* =========================================================
-     Collapsible Left Sidebar
+     Collapsible Right Overlay Sidebar (zero canvas flicker)
      ========================================================= */
   function setSidebarCollapsed(collapsed) {
     state.sidebarCollapsed = collapsed;
-    el.sidebarShell.classList.toggle('collapsed', collapsed);
+    el.workspace.classList.toggle('sidebar-collapsed', collapsed);
+    el.sidebar.classList.toggle('collapsed', collapsed);
     el.btnExpandSidebar.classList.toggle('visible', collapsed);
     el.btnExpandSidebar.setAttribute('aria-hidden', String(!collapsed));
     el.btnExpandSidebar.tabIndex = collapsed ? 0 : -1;
-    el.btnToggleSidebar.classList.toggle('active', !collapsed);
     if (state.colorOpen) {
       requestAnimationFrame(() => positionColorPopover());
     }
   }
 
-  el.btnToggleSidebar.classList.add('active');
-  el.btnToggleSidebar.addEventListener('click', () => setSidebarCollapsed(!state.sidebarCollapsed));
   el.btnCollapseSidebar.addEventListener('click', () => setSidebarCollapsed(true));
   el.btnExpandSidebar.addEventListener('click', () => setSidebarCollapsed(false));
 
@@ -2153,6 +2228,10 @@
       x = r.right + 8;
       y = r.top + r.height / 2 - th / 2;
       origin = 'left center';
+    } else if (pos === 'left') {
+      x = r.left - tw - 8;
+      y = r.top + r.height / 2 - th / 2;
+      origin = 'right center';
     }
 
     x = clamp(x, 8, Math.max(8, window.innerWidth - tw - 8));
@@ -2290,6 +2369,25 @@
     for (const s of el.cpSwatches) {
       s.classList.toggle('active', s.dataset.color.toUpperCase() === hex);
     }
+    for (const wb of el.cpWidthBtns) {
+      wb.classList.toggle('active', Number(wb.dataset.width) === state.strokeWidth);
+    }
+  }
+
+  function applyStrokeWidth(w) {
+    state.strokeWidth = w;
+    if (state.selectedId !== null) {
+      const m = state.measurements.find((x) => x.id === state.selectedId);
+      if (m && m.type === 'draw' && m.strokeWidth !== w) {
+        pushUndo(cloneAll(state.measurements));
+        m.strokeWidth = w;
+        renderList();
+      }
+    }
+    for (const wb of el.cpWidthBtns) {
+      wb.classList.toggle('active', Number(wb.dataset.width) === w);
+    }
+    requestRender();
   }
 
   function applyColor(hex, options = {}) {
@@ -2415,6 +2513,9 @@
   for (const s of el.cpSwatches) {
     s.addEventListener('click', () => applyColor(s.dataset.color));
   }
+  for (const wb of el.cpWidthBtns) {
+    wb.addEventListener('click', () => applyStrokeWidth(Number(wb.dataset.width)));
+  }
 
   el.cpHexInput.addEventListener('input', () => {
     const val = el.cpHexInput.value.trim();
@@ -2499,9 +2600,14 @@
     };
   }
 
+  function getVisibleWidth() {
+    const rightInset = state.sidebarCollapsed ? 0 : SIDEBAR_WIDTH;
+    return Math.max(1, state.viewW - rightInset);
+  }
+
   function clampPan() {
     if (!state.hasImage) return;
-    const vw = state.viewW;
+    const vw = getVisibleWidth();
     const vh = state.viewH;
     const sw = state.imgW * state.zoom;
     const sh = state.imgH * state.zoom;
@@ -2541,7 +2647,7 @@
 
   function fitToView() {
     if (!state.hasImage) return;
-    const vw = Math.max(1, state.viewW);
+    const vw = getVisibleWidth();
     const vh = Math.max(1, state.viewH);
     const z = clamp(Math.min((vw - 96) / state.imgW, (vh - 136) / state.imgH), MIN_ZOOM, MAX_ZOOM);
     state.zoom = z;
@@ -2744,243 +2850,26 @@
   }
 
   /* =========================================================
-     Figma-Style Corner Radius Geometry & Auto-Detection
-     ========================================================= */
-  function getMaxRadius(m) {
-    return Math.max(0, Math.floor(Math.min(Math.abs(m.x2 - m.x1), Math.abs(m.y2 - m.y1)) / 2));
-  }
-
-  function clampRadii(m) {
-    const maxR = getMaxRadius(m);
-    m.rTL = clamp(Math.round(m.rTL || 0), 0, maxR);
-    m.rTR = clamp(Math.round(m.rTR || 0), 0, maxR);
-    m.rBR = clamp(Math.round(m.rBR || 0), 0, maxR);
-    m.rBL = clamp(Math.round(m.rBL || 0), 0, maxR);
-  }
-
-  function isUniformRadius(m) {
-    return m.rTL === m.rTR && m.rTR === m.rBR && m.rBR === m.rBL;
-  }
-
-  function median(vals) {
-    const s = [...vals].sort((a, b) => a - b);
-    const mid = Math.floor(s.length / 2);
-    return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
-  }
-
-  // Fit quarter-circle arc per corner using background vs interior pixel color
-  function autoDetectCornerRadii(x1, y1, x2, y2) {
-    const bx1 = Math.min(x1, x2);
-    const by1 = Math.min(y1, y2);
-    const bx2 = Math.max(x1, x2);
-    const by2 = Math.max(y1, y2);
-    const w = bx2 - bx1;
-    const h = by2 - by1;
-    const maxR = Math.max(0, Math.floor(Math.min(w, h) / 2));
-    const fallback = Math.min(12, Math.floor(maxR * 0.5));
-
-    if (!state.pixelData || maxR < 2 || w < 4 || h < 4) {
-      return { rTL: fallback, rTR: fallback, rBR: fallback, rBL: fallback };
-    }
-
-    const W = state.imgW;
-    const H = state.imgH;
-    const d = state.pixelData.data;
-
-    function avgPatch(px, py, rad) {
-      let r = 0, g = 0, b = 0, a = 0, n = 0;
-      for (let yy = py - rad; yy <= py + rad; yy++) {
-        if (yy < 0 || yy >= H) continue;
-        for (let xx = px - rad; xx <= px + rad; xx++) {
-          if (xx < 0 || xx >= W) continue;
-          const i = (yy * W + xx) * 4;
-          r += d[i]; g += d[i + 1]; b += d[i + 2]; a += d[i + 3]; n++;
-        }
-      }
-      if (!n) return [0, 0, 0, 255];
-      return [r / n, g / n, b / n, a / n];
-    }
-
-    function distArr(c1, c2) {
-      const dr = c1[0] - c2[0], dg = c1[1] - c2[1], db = c1[2] - c2[2], da = (c1[3] - c2[3]) * 0.85;
-      const rMean = (c1[0] + c2[0]) * 0.5;
-      const redmean = Math.sqrt((2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db + da * da) / 3.0;
-      const avgLum = (0.299 * (c1[0] + c2[0]) + 0.587 * (c1[1] + c2[1]) + 0.114 * (c1[2] + c2[2])) / 510;
-      return redmean * (1 + (1 - avgLum) * 0.65);
-    }
-
-    const corners = [
-      { key: 'rTL', cx: bx1, cy: by1, dx: 1, dy: 1 },
-      { key: 'rTR', cx: bx2, cy: by1, dx: -1, dy: 1 },
-      { key: 'rBR', cx: bx2, cy: by2, dx: -1, dy: -1 },
-      { key: 'rBL', cx: bx1, cy: by2, dx: 1, dy: -1 }
-    ];
-
-    const rCap = Math.min(maxR, 80);
-    const results = {};
-    let detectedAny = false;
-
-    for (const c of corners) {
-      // Sample outside-corner color (slightly outside the frame corners)
-      const ox = clamp(c.dx > 0 ? c.cx - 2 : c.cx + 1, 0, W - 1);
-      const oy = clamp(c.dy > 0 ? c.cy - 2 : c.cy + 1, 0, H - 1);
-      const outCornerX = clamp(c.dx > 0 ? c.cx : c.cx - 1, 0, W - 1);
-      const outCornerY = clamp(c.dy > 0 ? c.cy : c.cy - 1, 0, H - 1);
-
-      const bgOuter = avgPatch(ox, oy, 1);
-      const bgCorner = [d[(outCornerY * W + outCornerX) * 4], d[(outCornerY * W + outCornerX) * 4 + 1], d[(outCornerY * W + outCornerX) * 4 + 2], d[(outCornerY * W + outCornerX) * 4 + 3]];
-
-      // Sample interior near corner quadrant (well inside the rounded edge)
-      const probeDist = Math.min(Math.max(4, Math.floor(maxR * 0.6)), Math.floor(Math.min(w, h) * 0.35));
-      const ix = clamp(c.dx > 0 ? c.cx + probeDist : c.cx - probeDist - 1, 0, W - 1);
-      const iy = clamp(c.dy > 0 ? c.cy + probeDist : c.cy - probeDist - 1, 0, H - 1);
-      const fgCol = avgPatch(ix, iy, 1);
-
-      const bgRef = distArr(bgCorner, fgCol) > distArr(bgOuter, fgCol) ? bgCorner : bgOuter;
-      const contrast = distArr(bgRef, fgCol);
-
-      if (contrast < 5.5) {
-        results[c.key] = null;
-        continue;
-      }
-
-      // Compute continuous alpha-like interior probability per pixel in the corner square
-      const cornerSquareSize = Math.min(rCap + 2, Math.floor(Math.min(w, h) / 2));
-      const fgField = new Float32Array(cornerSquareSize * cornerSquareSize);
-      for (let ly = 0; ly < cornerSquareSize; ly++) {
-        for (let lx = 0; lx < cornerSquareSize; lx++) {
-          const px = clamp(c.dx > 0 ? c.cx + lx : c.cx - 1 - lx, 0, W - 1);
-          const py = clamp(c.dy > 0 ? c.cy + ly : c.cy - 1 - ly, 0, H - 1);
-          const idx = (py * W + px) * 4;
-          const pCol = [d[idx], d[idx + 1], d[idx + 2], d[idx + 3]];
-          const dBg = distArr(pCol, bgRef);
-          const dFg = distArr(pCol, fgCol);
-          // 1 = interior, 0 = outside background
-          fgField[ly * cornerSquareSize + lx] = dBg / (dBg + dFg + 1e-6);
-        }
-      }
-
-      // Exact least-squares fit against ideal quarter-circle SDF mask for each integer radius r
-      let bestR = 0;
-      let bestErr = Infinity;
-      const testMax = Math.min(rCap, cornerSquareSize);
-      for (let r = 0; r <= testMax; r++) {
-        let err = 0;
-        const limit = Math.max(2, Math.min(cornerSquareSize, r + 3));
-        for (let ly = 0; ly < limit; ly++) {
-          for (let lx = 0; lx < limit; lx++) {
-            const sx = lx + 0.5;
-            const sy = ly + 0.5;
-            let inside = 1;
-            if (r > 0 && sx < r && sy < r) {
-              const distFromCenter = Math.hypot(r - sx, r - sy);
-              inside = clamp(r - distFromCenter + 0.5, 0, 1);
-            }
-            const diff = fgField[ly * cornerSquareSize + lx] - inside;
-            err += diff * diff;
-          }
-        }
-        if (err < bestErr) {
-          bestErr = err;
-          bestR = r;
-        }
-      }
-
-      results[c.key] = bestR;
-      detectedAny = true;
-    }
-
-    if (!detectedAny) {
-      return { rTL: fallback, rTR: fallback, rBR: fallback, rBL: fallback };
-    }
-
-    const vals = ['rTL', 'rTR', 'rBR', 'rBL'].map((k) => results[k] ?? 0);
-    const validVals = Object.values(results).filter((v) => v !== null);
-    const med = median(validVals);
-    for (const k of ['rTL', 'rTR', 'rBR', 'rBL']) {
-      if (results[k] === null) results[k] = med;
-      else if (Math.abs(results[k] - med) <= 1 && vals.every((v) => Math.abs(v - med) <= 1)) {
-        results[k] = med;
-      }
-    }
-    return { rTL: results.rTL, rTR: results.rTR, rBR: results.rBR, rBL: results.rBL };
-  }
-
-  function computeAutoRadiusBox(ix, iy) {
-    const r1 = computeAutoRays(ix, iy);
-    if (!r1 || r1.hLen < 4 || r1.vLen < 4) return null;
-
-    const W = state.imgW;
-    const H = state.imgH;
-    const seedIdx = (r1.py * W + r1.px) * 4;
-
-    // Expand past a 1px border stroke if the pixel immediately outside matches a distinct frame edge
-    let left = r1.left;
-    let right = r1.right;
-    let top = r1.top;
-    let bottom = r1.bottom;
-
-    const checkBorder = (bx, by, ox, oy) => {
-      if (bx < 0 || by < 0 || bx >= W || by >= H) return false;
-      if (ox < 0 || oy < 0 || ox >= W || oy >= H) return true;
-      const bi = (by * W + bx) * 4;
-      const oi = (oy * W + ox) * 4;
-      return perceptualColorDiff(bi, seedIdx) > 8 && perceptualColorDiff(oi, bi) > 8 && perceptualColorDiff(oi, seedIdx) > 8;
-    };
-
-    if (checkBorder(left - 1, r1.py, left - 2, r1.py)) left -= 1;
-    if (checkBorder(right, r1.py, right + 1, r1.py)) right += 1;
-    if (checkBorder(r1.px, top - 1, r1.px, top - 2)) top -= 1;
-    if (checkBorder(r1.px, bottom, r1.px, bottom + 1)) bottom += 1;
-
-    // Refine using parallel rays along the element interior near the clicked point if they still match the seed
-    const midX = clamp(Math.floor((left + right) / 2), 0, W - 1);
-    const midY = clamp(Math.floor((top + bottom) / 2), 0, H - 1);
-    if (perceptualColorDiff(seedIdx, (midY * W + midX) * 4) < 10.5) {
-      const r2 = computeAutoRays(midX, midY);
-      if (r2 && r2.hLen >= 4 && r2.vLen >= 4) {
-        left = Math.min(left, r2.left);
-        right = Math.max(right, r2.right);
-        top = Math.min(top, r2.top);
-        bottom = Math.max(bottom, r2.bottom);
-        if (checkBorder(left - 1, midY, left - 2, midY)) left -= 1;
-        if (checkBorder(right, midY, right + 1, midY)) right += 1;
-        if (checkBorder(midX, top - 1, midX, top - 2)) top -= 1;
-        if (checkBorder(midX, bottom, midX, bottom + 1)) bottom += 1;
-      }
-    }
-
-    const box = { x1: left, y1: top, x2: right, y2: bottom };
-    if (box.x2 - box.x1 < 4 || box.y2 - box.y1 < 4) return null;
-    const radii = autoDetectCornerRadii(box.x1, box.y1, box.x2, box.y2);
-    return { ...box, ...radii };
-  }
-
-  // Screen-space positions of the 4 Figma circular radius handles
-  function getFigmaRadiusHandles(m) {
-    const x1 = Math.min(m.x1, m.x2), y1 = Math.min(m.y1, m.y2);
-    const x2 = Math.max(m.x1, m.x2), y2 = Math.max(m.y1, m.y2);
-    const wS = (x2 - x1) * state.zoom;
-    const hS = (y2 - y1) * state.zoom;
-    const maxOffset = Math.max(RADIUS_HANDLE_MIN_SCREEN, Math.min(wS, hS) * 0.42);
-    const d = (r) => clamp(Math.max(RADIUS_HANDLE_MIN_SCREEN, r * state.zoom), RADIUS_HANDLE_MIN_SCREEN, maxOffset);
-
-    const pTL = imageToScreen(x1, y1);
-    const pTR = imageToScreen(x2, y1);
-    const pBR = imageToScreen(x2, y2);
-    const pBL = imageToScreen(x1, y2);
-
-    return [
-      { part: 'rad_tl', key: 'rTL', label: 'TL', dirX: 1, dirY: 1, cx: x1, cy: y1, r: m.rTL, sx: pTL.x + d(m.rTL), sy: pTL.y + d(m.rTL) },
-      { part: 'rad_tr', key: 'rTR', label: 'TR', dirX: -1, dirY: 1, cx: x2, cy: y1, r: m.rTR, sx: pTR.x - d(m.rTR), sy: pTR.y + d(m.rTR) },
-      { part: 'rad_br', key: 'rBR', label: 'BR', dirX: -1, dirY: -1, cx: x2, cy: y2, r: m.rBR, sx: pBR.x - d(m.rBR), sy: pBR.y - d(m.rBR) },
-      { part: 'rad_bl', key: 'rBL', label: 'BL', dirX: 1, dirY: -1, cx: x1, cy: y2, r: m.rBL, sx: pBL.x + d(m.rBL), sy: pBL.y - d(m.rBL) }
-    ];
-  }
-
-  /* =========================================================
      Labels & Copy Values
      ========================================================= */
+  const r1 = (v) => Math.round(v * 10) / 10;
+
+  function getDrawBounds(points) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of points) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+    if (!isFinite(minX)) return { minX: 0, minY: 0, maxX: 0, maxY: 0, w: 0, h: 0 };
+    return {
+      minX, minY, maxX, maxY,
+      w: Math.round(maxX - minX),
+      h: Math.round(maxY - minY)
+    };
+  }
+
   function getLabel(m) {
     if (m.type === 'line') {
       const w = Math.abs(m.x2 - m.x1);
@@ -2991,33 +2880,33 @@
       return `${w}×${h} (${len} px)`;
     }
     if (m.type === 'box') return `${Math.abs(m.x2 - m.x1)}×${Math.abs(m.y2 - m.y1)}`;
-    if (m.type === 'radius') {
-      if (isUniformRadius(m)) return `R ${m.rTL} px`;
-      return `R ${m.rTL}·${m.rTR}·${m.rBR}·${m.rBL}`;
-    }
+    if (m.type === 'draw') return `Stroke (${m.strokeWidth}px)`;
     if (m.type === 'text') return m.text.split('\n')[0] || 'Note';
     return '';
   }
 
   function getCopyValue(m) {
-    if (m.type === 'radius') {
-      if (isUniformRadius(m)) return `border-radius: ${m.rTL}px;`;
-      return `border-radius: ${m.rTL}px ${m.rTR}px ${m.rBR}px ${m.rBL}px;`;
-    }
     if (m.type === 'text') return m.text;
+    if (m.type === 'draw') {
+      const b = getDrawBounds(m.points);
+      return `${m.color} · ${m.strokeWidth}px (${b.w}×${b.h} px)`;
+    }
     return getLabel(m);
   }
 
   function getCoordsText(m) {
     if (m.type === 'line') return `(${m.x1},${m.y1} → ${m.x2},${m.y2})`;
     if (m.type === 'box') return `(${m.x1},${m.y1} – ${m.x2},${m.y2})`;
-    if (m.type === 'radius') return `${Math.abs(m.x2 - m.x1)}×${Math.abs(m.y2 - m.y1)} px`;
+    if (m.type === 'draw') {
+      const b = getDrawBounds(m.points);
+      return `${b.w}×${b.h} px · ${m.points.length} pts`;
+    }
     if (m.type === 'text') return `(${m.x},${m.y})`;
     return '';
   }
 
   function getTypeCode(m) {
-    return m.type === 'line' ? 'L' : m.type === 'box' ? 'M' : m.type === 'radius' ? 'R' : 'T';
+    return m.type === 'line' ? 'L' : m.type === 'box' ? 'M' : m.type === 'draw' ? 'P' : 'T';
   }
 
   /* =========================================================
@@ -3097,10 +2986,10 @@
 
     g.fillStyle = '#f4f4f5';
     g.font = '600 15px system-ui, sans-serif';
-    g.fillText('R=16 / R=10 / R=8', 148, 116);
+    g.fillText('Measure & Markup', 148, 116);
     g.fillStyle = '#94a3b8';
     g.font = '12px monospace';
-    g.fillText('Test with Corner Radius (R)', 148, 136);
+    g.fillText('Line (L) · Draw (P) · Box (M)', 148, 136);
 
     // Two buttons with exact 14px gap
     g.fillStyle = '#1e293b';
@@ -3125,12 +3014,12 @@
     g.font = '12px monospace';
     g.fillText('← 1×17 px bar (Box M)', 80, 317);
 
-    // Subtle mixed radius pill card R=20,4,20,4
+    // Freehand callout card
     g.fillStyle = '#1f2937';
-    g.beginPath(); g.roundRect(68, 344, 264, 48, [20, 4, 20, 4]); g.fill();
+    g.beginPath(); g.roundRect(68, 344, 264, 48, 10); g.fill();
     g.fillStyle = '#cbd5e1';
     g.font = '12px monospace';
-    g.fillText('Mixed corners: 20 · 4 · 20 · 4', 94, 372);
+    g.fillText('Freehand sketch area (Draw P)', 92, 372);
 
     // Right column: dark subtle cards for testing Smart Color Magnet (S)
     g.fillStyle = '#111620';
@@ -3142,14 +3031,14 @@
     g.fillText('Smart Edge Snap Test (S)', 420, 78);
 
     const blocks = [
-      { y: 104, h: 48, bg: '#192234', label: 'Dark blue card (R=10)', r: 10 },
-      { y: 172, h: 48, bg: '#16262e', label: 'Dark teal card (R=10)', r: 10 },
-      { y: 240, h: 48, bg: '#231c2e', label: 'Dark violet card (R=10)', r: 10 },
-      { y: 308, h: 72, bg: '#18181b', label: 'Monochrome card (R=16)', r: 16 }
+      { y: 104, h: 48, bg: '#192234', label: 'Dark blue surface' },
+      { y: 172, h: 48, bg: '#16262e', label: 'Dark teal surface' },
+      { y: 240, h: 48, bg: '#231c2e', label: 'Dark violet surface' },
+      { y: 308, h: 72, bg: '#18181b', label: 'Monochrome surface' }
     ];
     for (const b of blocks) {
       g.fillStyle = b.bg;
-      g.beginPath(); g.roundRect(420, b.y, 236, b.h, b.r); g.fill();
+      g.beginPath(); g.roundRect(420, b.y, 236, b.h, 10); g.fill();
       g.fillStyle = '#a1a1aa';
       g.font = '12px system-ui, sans-serif';
       g.fillText(b.label, 436, b.y + b.h / 2 + 4);
@@ -3268,19 +3157,37 @@
     g.restore();
   }
 
-  function drawFigmaCircleHandle(g, sx, sy, color, active) {
+  function drawFreehandStroke(g, points, toScreen, color, lineWidth) {
+    if (!points || points.length === 0) return;
     g.save();
-    g.fillStyle = active ? color : '#09090b';
-    g.strokeStyle = active ? '#09090b' : color;
-    g.lineWidth = 1.75;
-    g.beginPath();
-    g.arc(sx, sy, active ? 5.5 : 4.5, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.fillStyle = active ? '#09090b' : color;
-    g.beginPath();
-    g.arc(sx, sy, 1.5, 0, Math.PI * 2);
-    g.fill();
+    g.strokeStyle = color;
+    g.fillStyle = color;
+    g.lineWidth = lineWidth;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    const pts = points.map((p) => toScreen(p.x, p.y));
+    if (pts.length === 1) {
+      g.beginPath();
+      g.arc(pts[0].x, pts[0].y, lineWidth / 2, 0, Math.PI * 2);
+      g.fill();
+    } else if (pts.length === 2) {
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      g.lineTo(pts[1].x, pts[1].y);
+      g.stroke();
+    } else {
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+        const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+        g.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+      }
+      const last = pts[pts.length - 1];
+      g.lineTo(last.x, last.y);
+      g.stroke();
+    }
     g.restore();
   }
 
@@ -3348,101 +3255,19 @@
         drawSquareHandle(g, x, y + h, col);
         drawSquareHandle(g, x + w, y + h, col);
       }
-    } else if (m.type === 'radius') {
-      const bx1 = Math.min(m.x1, m.x2), by1 = Math.min(m.y1, m.y2);
-      const bx2 = Math.max(m.x1, m.x2), by2 = Math.max(m.y1, m.y2);
-      const p1 = toScreen(bx1, by1);
-      const p2 = toScreen(bx2, by2);
-      const x = p1.x, y = p1.y;
-      const w = p2.x - p1.x, h = p2.y - p1.y;
-      const maxR = getMaxRadius(m);
-      const rArr = [
-        clamp(m.rTL, 0, maxR) * scale,
-        clamp(m.rTR, 0, maxR) * scale,
-        clamp(m.rBR, 0, maxR) * scale,
-        clamp(m.rBL, 0, maxR) * scale
-      ];
-
-      // Subtle dashed outer bounding frame when selected/hovered
-      if (!isExport && (isSel || isHov)) {
-        g.strokeStyle = 'rgba(255,255,255,0.22)';
+    } else if (m.type === 'draw') {
+      const inkW = isExport ? Math.max(1.5, m.strokeWidth) : Math.max(1.5, m.strokeWidth * scale);
+      drawFreehandStroke(g, m.points, toScreen, col, inkW);
+      if (!isExport && (isSel || isHov) && m.points.length > 0) {
+        const b = getDrawBounds(m.points);
+        const p1 = toScreen(b.minX, b.minY);
+        const p2 = toScreen(b.maxX, b.maxY);
+        const pad = Math.max(6, inkW * 0.6 + 4);
+        g.strokeStyle = isSel ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.28)';
         g.lineWidth = 1;
         g.setLineDash([3, 3]);
-        g.strokeRect(x, y, w, h);
+        g.strokeRect(p1.x - pad, p1.y - pad, (p2.x - p1.x) + pad * 2, (p2.y - p1.y) + pad * 2);
         g.setLineDash([]);
-      }
-
-      // Rounded rect fill & crisp stroke
-      g.fillStyle = hexToRgba(col, isSel ? 0.10 : 0.05);
-      g.strokeStyle = col;
-      g.lineWidth = lw;
-      g.beginPath();
-      g.roundRect(x, y, w, h, rArr);
-      g.fill();
-      g.stroke();
-
-      // Label pill centered above the top edge
-      drawPill(g, getLabel(m), x + w / 2, y - fontSize * 1.25, 'rgba(9,9,11,0.94)', '#f4f4f5', col, fontSize);
-
-      // Interactive Figma corner-radius handles (shown in R or V mode for selected/hovered)
-      if (!isExport && (isSel || isHov) && (state.tool === 'radius' || state.tool === 'select')) {
-        const handles = getFigmaRadiusHandles(m);
-        const activeInter = state.interaction && state.interaction.mode === 'radiusDrag' && state.interaction.m.id === m.id ? state.interaction : null;
-
-        // While dragging a corner radius handle, show exact inscribed circle & tangents
-        if (activeInter) {
-          const activeH = handles.find((hh) => hh.part === activeInter.part);
-          if (activeH && activeH.r > 0) {
-            const cxImg = activeH.cx + activeH.dirX * activeH.r;
-            const cyImg = activeH.cy + activeH.dirY * activeH.r;
-            const cScreen = imageToScreen(cxImg, cyImg);
-            const rScreen = activeH.r * scale;
-
-            // Inscribed guide circle
-            g.save();
-            g.strokeStyle = hexToRgba(col, 0.72);
-            g.lineWidth = 1.25;
-            g.setLineDash([3, 3]);
-            g.beginPath();
-            g.arc(cScreen.x, cScreen.y, rScreen, 0, Math.PI * 2);
-            g.stroke();
-
-            // Tangent box extensions
-            const pCorner = imageToScreen(activeH.cx, activeH.cy);
-            const pTx = imageToScreen(activeH.cx + activeH.dirX * activeH.r, activeH.cy);
-            const pTy = imageToScreen(activeH.cx, activeH.cy + activeH.dirY * activeH.r);
-            g.strokeStyle = 'rgba(255,255,255,0.45)';
-            g.beginPath();
-            g.moveTo(pCorner.x, pCorner.y); g.lineTo(pTx.x, pTx.y);
-            g.moveTo(pCorner.x, pCorner.y); g.lineTo(pTy.x, pTy.y);
-            g.stroke();
-            g.setLineDash([]);
-
-            // Arc center dot
-            g.fillStyle = col;
-            g.beginPath();
-            g.arc(cScreen.x, cScreen.y, 2.5, 0, Math.PI * 2);
-            g.fill();
-            g.restore();
-
-            // Live pill near the dragged handle
-            const pillTxt = activeInter.independent ? `${activeH.label} ${activeH.r} px` : `R ${activeH.r} px`;
-            drawPill(g, pillTxt, activeH.sx + activeH.dirX * 36, activeH.sy + activeH.dirY * 18, col, '#09090b', null, 10);
-          }
-        }
-
-        for (const hh of handles) {
-          const isActiveH = Boolean(activeInter && (activeInter.part === hh.part || !activeInter.independent)) ||
-            (state.hoveredId === m.id && state.hoveredPart === hh.part);
-          drawFigmaCircleHandle(g, hh.sx, hh.sy, col, isActiveH);
-        }
-
-        if (isSel) {
-          drawSquareHandle(g, x, y, col);
-          drawSquareHandle(g, x + w, y, col);
-          drawSquareHandle(g, x, y + h, col);
-          drawSquareHandle(g, x + w, y + h, col);
-        }
       }
     } else if (m.type === 'text') {
       const p = toScreen(m.x, m.y);
@@ -3592,30 +3417,13 @@
             y2: Math.max(d.p1.y, px.y) + 1,
             color: state.color
           }, imageToScreen, state.zoom, false, false, true);
-        } else if (d.type === 'radius') {
-          const edge = findSmartEdgeSnap(state.pointerIx, state.pointerIy);
-          state.snapInfo = edge;
-          const x1 = Math.min(d.p1.x, edge.x);
-          const y1 = Math.min(d.p1.y, edge.y);
-          const x2 = Math.max(d.p1.x, edge.x);
-          const y2 = Math.max(d.p1.y, edge.y);
-          if (x2 - x1 >= 2 && y2 - y1 >= 2) {
-            const pS = imageToScreen(x1, y1);
-            const pE = imageToScreen(x2, y2);
-            ctx.save();
-            ctx.fillStyle = hexToRgba(state.color, 0.08);
-            ctx.strokeStyle = state.color;
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([4, 3]);
-            ctx.fillRect(pS.x, pS.y, pE.x - pS.x, pE.y - pS.y);
-            ctx.strokeRect(pS.x, pS.y, pE.x - pS.x, pE.y - pS.y);
-            ctx.setLineDash([]);
-            drawPill(ctx, `${x2 - x1}×${y2 - y1} · auto R`, (pS.x + pE.x) / 2, pS.y - 14, 'rgba(9,9,11,0.92)', '#f4f4f5', state.color, 10);
-            ctx.restore();
-          }
-          const sp = imageToScreen(d.p1.x, d.p1.y);
-          drawSquareHandle(ctx, sp.x, sp.y, state.color);
         }
+      }
+
+      // Live freehand stroke preview while drawing
+      if (state.interaction && state.interaction.mode === 'freehand') {
+        const inkW = Math.max(1.5, state.strokeWidth * state.zoom);
+        drawFreehandStroke(ctx, state.interaction.points, imageToScreen, state.color, inkW);
       }
 
       // Auto-gap rays preview (Ctrl in Line mode)
@@ -3636,26 +3444,6 @@
         ctx.setLineDash([]);
         drawPill(ctx, `${r.hLen} px`, (pL.x + pR.x) / 2, pL.y - 15, 'rgba(9,9,11,0.92)', '#f4f4f5', state.color, 10);
         drawPill(ctx, `${r.vLen} px`, pT.x + 28, (pT.y + pB.y) / 2, 'rgba(9,9,11,0.92)', '#f4f4f5', state.color, 10);
-        ctx.restore();
-      }
-
-      // Auto-radius preview (Ctrl in Corner Radius mode)
-      if (state.tool === 'radius' && state.ctrlPressed && state.autoRadiusPreview && !state.draft) {
-        const rBox = state.autoRadiusPreview;
-        const p1 = imageToScreen(rBox.x1, rBox.y1);
-        const p2 = imageToScreen(rBox.x2, rBox.y2);
-        const rArr = [rBox.rTL, rBox.rTR, rBox.rBR, rBox.rBL].map((v) => v * state.zoom);
-        ctx.save();
-        ctx.fillStyle = hexToRgba(state.color, 0.10);
-        ctx.strokeStyle = state.color;
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.roundRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y, rArr);
-        ctx.fill();
-        ctx.stroke();
-        ctx.setLineDash([]);
-        drawPill(ctx, getLabel({ type: 'radius', ...rBox }), (p1.x + p2.x) / 2, p1.y - 15, 'rgba(9,9,11,0.94)', '#f4f4f5', state.color, 10);
         ctx.restore();
       }
 
@@ -3696,11 +3484,19 @@
 
   function resizeCanvas() {
     const rect = el.canvasWrap.getBoundingClientRect();
-    state.dpr = window.devicePixelRatio || 1;
+    const dpr = window.devicePixelRatio || 1;
+    const targetW = Math.max(1, Math.round(rect.width * dpr));
+    const targetH = Math.max(1, Math.round(rect.height * dpr));
+    state.dpr = dpr;
     state.viewW = Math.max(1, rect.width);
     state.viewH = Math.max(1, rect.height);
-    el.canvas.width = Math.max(1, Math.round(rect.width * state.dpr));
-    el.canvas.height = Math.max(1, Math.round(rect.height * state.dpr));
+    if (el.canvas.width !== targetW || el.canvas.height !== targetH) {
+      el.canvas.width = targetW;
+      el.canvas.height = targetH;
+      clampPan();
+      render();
+      return;
+    }
     clampPan();
     requestRender();
   }
@@ -3788,7 +3584,7 @@
   });
 
   /* =========================================================
-     Hit-Testing (V and Figma radius handles in R)
+     Hit-Testing (Select V)
      ========================================================= */
   function distToSeg(px, py, x1, y1, x2, y2) {
     const dx = x2 - x1, dy = y2 - y1;
@@ -3798,38 +3594,10 @@
     return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
   }
 
-  function hitTestRadiusHandles(sx, sy, m) {
-    const HR = 10;
-    const handles = getFigmaRadiusHandles(m);
-    for (const hh of handles) {
-      if (Math.hypot(sx - hh.sx, sy - hh.sy) <= HR) {
-        return { m, part: hh.part, handle: hh };
-      }
-    }
-    return null;
-  }
-
   function hitTest(sx, sy) {
     if (state.hideAll) return null;
     const HR = 9;
     const BR = 8;
-
-    // Check selected measurement handles first so they're always easy to grab
-    if (state.selectedId !== null) {
-      const sel = state.measurements.find((x) => x.id === state.selectedId && x.visible);
-      if (sel && sel.type === 'radius') {
-        const rh = hitTestRadiusHandles(sx, sy, sel);
-        if (rh) return rh;
-        const p1 = imageToScreen(sel.x1, sel.y1);
-        const p2 = imageToScreen(sel.x2, sel.y2);
-        const x0 = Math.min(p1.x, p2.x), y0 = Math.min(p1.y, p2.y);
-        const x1 = Math.max(p1.x, p2.x), y1 = Math.max(p1.y, p2.y);
-        if (Math.hypot(sx - x0, sy - y0) <= HR) return { m: sel, part: 'tl' };
-        if (Math.hypot(sx - x1, sy - y0) <= HR) return { m: sel, part: 'tr' };
-        if (Math.hypot(sx - x0, sy - y1) <= HR) return { m: sel, part: 'bl' };
-        if (Math.hypot(sx - x1, sy - y1) <= HR) return { m: sel, part: 'br' };
-      }
-    }
 
     for (let i = state.measurements.length - 1; i >= 0; i--) {
       const m = state.measurements[i];
@@ -3851,18 +3619,19 @@
         if (Math.hypot(sx - x0, sy - y1) <= HR) return { m, part: 'bl' };
         if (Math.hypot(sx - x1, sy - y1) <= HR) return { m, part: 'br' };
         if (sx >= x0 - 4 && sx <= x1 + 4 && sy >= y0 - 4 && sy <= y1 + 4) return { m, part: 'body' };
-      } else if (m.type === 'radius') {
-        const rh = hitTestRadiusHandles(sx, sy, m);
-        if (rh) return rh;
-        const p1 = imageToScreen(m.x1, m.y1);
-        const p2 = imageToScreen(m.x2, m.y2);
-        const x0 = Math.min(p1.x, p2.x), y0 = Math.min(p1.y, p2.y);
-        const x1 = Math.max(p1.x, p2.x), y1 = Math.max(p1.y, p2.y);
-        if (Math.hypot(sx - x0, sy - y0) <= HR) return { m, part: 'tl' };
-        if (Math.hypot(sx - x1, sy - y0) <= HR) return { m, part: 'tr' };
-        if (Math.hypot(sx - x0, sy - y1) <= HR) return { m, part: 'bl' };
-        if (Math.hypot(sx - x1, sy - y1) <= HR) return { m, part: 'br' };
-        if (sx >= x0 - 4 && sx <= x1 + 4 && sy >= y0 - 4 && sy <= y1 + 4) return { m, part: 'body' };
+      } else if (m.type === 'draw') {
+        const tol = Math.max(8, (m.strokeWidth * state.zoom) / 2 + 4);
+        const pts = m.points;
+        if (pts.length === 1) {
+          const p = imageToScreen(pts[0].x, pts[0].y);
+          if (Math.hypot(sx - p.x, sy - p.y) <= tol) return { m, part: 'body' };
+        } else {
+          for (let j = 0; j < pts.length - 1; j++) {
+            const p1 = imageToScreen(pts[j].x, pts[j].y);
+            const p2 = imageToScreen(pts[j + 1].x, pts[j + 1].y);
+            if (distToSeg(sx, sy, p1.x, p1.y, p2.x, p2.y) <= tol) return { m, part: 'body' };
+          }
+        }
       } else if (m.type === 'text') {
         const p = imageToScreen(m.x, m.y);
         if (Math.hypot(sx - p.x, sy - p.y) <= HR) return { m, part: 'body' };
@@ -3901,6 +3670,12 @@
       card.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
         state.selectedId = m.id;
+        if (m.type === 'draw') {
+          state.strokeWidth = m.strokeWidth;
+          for (const wb of el.cpWidthBtns) {
+            wb.classList.toggle('active', Number(wb.dataset.width) === m.strokeWidth);
+          }
+        }
         renderList();
         requestRender();
       });
@@ -3922,44 +3697,6 @@
 
       const acts = document.createElement('div');
       acts.className = 'm-acts';
-
-      if (m.type === 'radius') {
-        const dec = document.createElement('button');
-        dec.className = 'mini-btn';
-        dec.type = 'button';
-        dec.setAttribute('aria-label', 'Decrease radius by 1px');
-        dec.setAttribute('data-tip', 'Radius −1px');
-        dec.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-        dec.addEventListener('click', () => {
-          if (Math.min(m.rTL, m.rTR, m.rBR, m.rBL) <= 0 && Math.max(m.rTL, m.rTR, m.rBR, m.rBL) <= 0) return;
-          pushUndo(cloneAll(state.measurements));
-          m.rTL = Math.max(0, m.rTL - 1);
-          m.rTR = Math.max(0, m.rTR - 1);
-          m.rBR = Math.max(0, m.rBR - 1);
-          m.rBL = Math.max(0, m.rBL - 1);
-          renderList();
-          requestRender();
-        });
-        const inc = document.createElement('button');
-        inc.className = 'mini-btn';
-        inc.type = 'button';
-        inc.setAttribute('aria-label', 'Increase radius by 1px');
-        inc.setAttribute('data-tip', 'Radius +1px');
-        inc.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-        inc.addEventListener('click', () => {
-          const maxR = getMaxRadius(m);
-          if (Math.min(m.rTL, m.rTR, m.rBR, m.rBL) >= maxR) return;
-          pushUndo(cloneAll(state.measurements));
-          m.rTL = Math.min(maxR, m.rTL + 1);
-          m.rTR = Math.min(maxR, m.rTR + 1);
-          m.rBR = Math.min(maxR, m.rBR + 1);
-          m.rBL = Math.min(maxR, m.rBL + 1);
-          renderList();
-          requestRender();
-        });
-        acts.appendChild(dec);
-        acts.appendChild(inc);
-      }
 
       if (m.type === 'text') {
         const editBtn = document.createElement('button');
@@ -4042,36 +3779,17 @@
 
   function updateCursor() {
     if (!state.hasImage) { el.canvas.style.cursor = 'default'; return; }
-    if (state.eyedropperActive) { el.canvas.style.cursor = 'crosshair'; return; }
-    if (state.interaction) {
-      if (state.interaction.mode === 'pan') { el.canvas.style.cursor = 'grabbing'; return; }
-      if (state.interaction.mode === 'radiusDrag') {
-        const p = state.interaction.part;
-        el.canvas.style.cursor = (p === 'rad_tl' || p === 'rad_br') ? 'nwse-resize' : 'nesw-resize';
-        return;
-      }
-    }
+    if (state.eyedropperActive || state.tool === 'draw') { el.canvas.style.cursor = 'crosshair'; return; }
+    if (state.interaction && state.interaction.mode === 'pan') { el.canvas.style.cursor = 'grabbing'; return; }
     if (state.spacePressed || state.tool === 'hand') { el.canvas.style.cursor = 'grab'; return; }
 
-    if (state.tool === 'select' || state.tool === 'radius') {
+    if (state.tool === 'select') {
       const hit = hitTest(state.pointerSx, state.pointerSy);
       if (hit) {
-        if (hit.part === 'rad_tl' || hit.part === 'rad_br' || hit.part === 'tl' || hit.part === 'br') {
-          if (state.tool === 'select' || hit.m.type === 'radius') {
-            el.canvas.style.cursor = 'nwse-resize';
-            return;
-          }
-        }
-        if (hit.part === 'rad_tr' || hit.part === 'rad_bl' || hit.part === 'tr' || hit.part === 'bl') {
-          if (state.tool === 'select' || hit.m.type === 'radius') {
-            el.canvas.style.cursor = 'nesw-resize';
-            return;
-          }
-        }
-        if (state.tool === 'select') {
-          el.canvas.style.cursor = hit.part === 'body' ? (hit.m.id === state.selectedId ? 'move' : 'pointer') : 'crosshair';
-          return;
-        }
+        if (hit.part === 'tl' || hit.part === 'br') { el.canvas.style.cursor = 'nwse-resize'; return; }
+        if (hit.part === 'tr' || hit.part === 'bl') { el.canvas.style.cursor = 'nesw-resize'; return; }
+        el.canvas.style.cursor = hit.part === 'body' ? (hit.m.id === state.selectedId ? 'move' : 'pointer') : 'crosshair';
+        return;
       }
     }
     el.canvas.style.cursor = 'grab';
@@ -4143,31 +3861,6 @@
     }
   });
 
-  function startRadiusDrag(e, hit) {
-    const m = hit.m;
-    const hh = hit.handle;
-    state.selectedId = m.id;
-    state.interaction = {
-      mode: 'radiusDrag',
-      pointerId: e.pointerId,
-      m,
-      before: cloneAll(state.measurements),
-      part: hit.part,
-      key: hh.key,
-      dirX: hh.dirX,
-      dirY: hh.dirY,
-      startIx: state.pointerIx,
-      startIy: state.pointerIy,
-      origR: m[hh.key],
-      independent: e.altKey,
-      changed: false
-    };
-    safeSetCapture(el.canvas, e.pointerId);
-    renderList();
-    updateCursor();
-    requestRender();
-  }
-
   function startHandleResize(e, hit) {
     const m = hit.m;
     state.selectedId = m.id;
@@ -4176,11 +3869,6 @@
       if (hit.part === 'tl') { ax = m.x2 - 1; ay = m.y2 - 1; }
       if (hit.part === 'tr') { ax = m.x1; ay = m.y2 - 1; }
       if (hit.part === 'bl') { ax = m.x2 - 1; ay = m.y1; }
-      if (hit.part === 'br') { ax = m.x1; ay = m.y1; }
-    } else if (m.type === 'radius') {
-      if (hit.part === 'tl') { ax = m.x2; ay = m.y2; }
-      if (hit.part === 'tr') { ax = m.x1; ay = m.y2; }
-      if (hit.part === 'bl') { ax = m.x2; ay = m.y1; }
       if (hit.part === 'br') { ax = m.x1; ay = m.y1; }
     }
     state.interaction = {
@@ -4216,27 +3904,6 @@
     renderList();
   }
 
-  function commitRadiusBox(x1, y1, x2, y2, detectedRadii = null) {
-    const bx1 = Math.min(x1, x2), by1 = Math.min(y1, y2);
-    const bx2 = Math.max(x1, x2), by2 = Math.max(y1, y2);
-    if (bx2 - bx1 < 4 || by2 - by1 < 4) return;
-    const radii = detectedRadii || autoDetectCornerRadii(bx1, by1, bx2, by2);
-    pushUndo(cloneAll(state.measurements));
-    const m = {
-      id: state.nextId++,
-      type: 'radius',
-      x1: bx1, y1: by1, x2: bx2, y2: by2,
-      rTL: radii.rTL, rTR: radii.rTR, rBR: radii.rBR, rBL: radii.rBL,
-      color: state.color,
-      visible: true
-    };
-    clampRadii(m);
-    state.measurements.push(m);
-    state.selectedId = m.id;
-    updateButtons();
-    renderList();
-  }
-
   el.canvas.addEventListener('pointerdown', (e) => {
     if (!state.hasImage || !e.isPrimary) return;
     if (state.textEditor) return;
@@ -4258,24 +3925,7 @@
       return;
     }
 
-    // In Corner Radius mode (R), allow direct Left-Click dragging on Figma radius & corner handles
-    if (state.tool === 'radius' && isLeft && !state.spacePressed && !state.draft) {
-      const hit = hitTest(state.pointerSx, state.pointerSy);
-      if (hit && hit.m.type === 'radius') {
-        if (hit.part.startsWith('rad_')) {
-          e.preventDefault();
-          startRadiusDrag(e, hit);
-          return;
-        }
-        if (hit.m.id === state.selectedId && (hit.part === 'tl' || hit.part === 'tr' || hit.part === 'bl' || hit.part === 'br')) {
-          e.preventDefault();
-          startHandleResize(e, hit);
-          return;
-        }
-      }
-    }
-
-    // 1. Panning: MMB, Space+LMB, or LMB in L/M/R/T/H
+    // 1. Panning: MMB, Space+LMB, or LMB in L/P/M/T/H
     if (isMid || (isLeft && (state.spacePressed || state.tool !== 'select'))) {
       e.preventDefault();
       state.interaction = {
@@ -4317,12 +3967,13 @@
 
       e.preventDefault();
       const m = hit.m;
-      if (hit.part.startsWith('rad_')) {
-        startRadiusDrag(e, hit);
-        return;
-      }
-
       state.selectedId = m.id;
+      if (m.type === 'draw') {
+        state.strokeWidth = m.strokeWidth;
+        for (const wb of el.cpWidthBtns) {
+          wb.classList.toggle('active', Number(wb.dataset.width) === m.strokeWidth);
+        }
+      }
       if (hit.part === 'body') {
         state.interaction = {
           mode: 'move',
@@ -4344,7 +3995,7 @@
       return;
     }
 
-    // 3. New measurements ONLY via Right-Click on canvas
+    // 3. New measurements & freehand draw ONLY via Right-Click on canvas
     if (
       e.target === el.canvas &&
       e.isPrimary &&
@@ -4354,6 +4005,18 @@
       !state.textEditor
     ) {
       e.preventDefault();
+
+      // Freehand Draw (P)
+      if (state.tool === 'draw') {
+        state.interaction = {
+          mode: 'freehand',
+          pointerId: e.pointerId,
+          points: [{ x: r1(state.pointerIx), y: r1(state.pointerIy) }]
+        };
+        safeSetCapture(el.canvas, e.pointerId);
+        requestRender();
+        return;
+      }
 
       // Text note (T)
       if (state.tool === 'text') {
@@ -4382,18 +4045,6 @@
           updateButtons();
           renderList();
           requestRender();
-        }
-        return;
-      }
-
-      // One-click element auto-detect (Ctrl+RMB in Corner Radius mode)
-      if (state.tool === 'radius' && (e.ctrlKey || e.metaKey) && !state.draft) {
-        const rBox = computeAutoRadiusBox(state.pointerIx, state.pointerIy);
-        if (rBox) {
-          commitRadiusBox(rBox.x1, rBox.y1, rBox.x2, rBox.y2, rBox);
-          showToast(`Detected ${getLabel({ type: 'radius', ...rBox })}`);
-        } else {
-          showToast('No enclosed shape found here');
         }
         return;
       }
@@ -4436,23 +4087,6 @@
           updateButtons();
         }
         requestRender();
-        return;
-      }
-
-      // Corner Radius bounding frame (R)
-      if (state.tool === 'radius') {
-        const edge = findSmartEdgeSnap(state.pointerIx, state.pointerIy);
-        if (!state.draft) {
-          state.draft = { type: 'radius', p1: { x: edge.x, y: edge.y } };
-          state.interaction = { mode: 'drawDrag', pointerId: e.pointerId, startSx: state.pointerSx, startSy: state.pointerSy, dragged: false };
-          safeSetCapture(el.canvas, e.pointerId);
-          updateButtons();
-        } else {
-          commitRadiusBox(state.draft.p1.x, state.draft.p1.y, edge.x, edge.y);
-          state.draft = null;
-          updateButtons();
-        }
-        requestRender();
       }
     }
   });
@@ -4473,6 +4107,17 @@
         return;
       }
 
+      if (inter.mode === 'freehand') {
+        const last = inter.points[inter.points.length - 1];
+        const pLastS = imageToScreen(last.x, last.y);
+        if (Math.hypot(state.pointerSx - pLastS.x, state.pointerSy - pLastS.y) >= 2) {
+          inter.points.push({ x: r1(state.pointerIx), y: r1(state.pointerIy) });
+          requestRender();
+        }
+        updateLoupe();
+        return;
+      }
+
       if (inter.mode === 'drawDrag') {
         if (Math.hypot(state.pointerSx - inter.startSx, state.pointerSy - inter.startSy) >= DRAG_THRESHOLD) {
           inter.dragged = true;
@@ -4482,31 +4127,15 @@
         return;
       }
 
-      if (inter.mode === 'radiusDrag') {
-        const m = inter.m;
-        const maxR = getMaxRadius(m);
-        inter.independent = e.altKey;
-        const delta = ((state.pointerIx - inter.startIx) * inter.dirX + (state.pointerIy - inter.startIy) * inter.dirY) * 0.5;
-        const newR = clamp(Math.round(inter.origR + delta), 0, maxR);
-        if (inter.independent) {
-          if (m[inter.key] !== newR) inter.changed = true;
-          m[inter.key] = newR;
-        } else {
-          if (m.rTL !== newR || m.rTR !== newR || m.rBR !== newR || m.rBL !== newR) inter.changed = true;
-          m.rTL = newR; m.rTR = newR; m.rBR = newR; m.rBL = newR;
-        }
-        renderList();
-        requestRender();
-        return;
-      }
-
       if (inter.mode === 'move') {
         const dx = Math.round(state.pointerIx - inter.startIx);
         const dy = Math.round(state.pointerIy - inter.startIy);
         const m = inter.m, o = inter.orig;
         if (dx !== 0 || dy !== 0) inter.changed = true;
-        if (m.type === 'line' || m.type === 'box' || m.type === 'radius') {
+        if (m.type === 'line' || m.type === 'box') {
           m.x1 = o.x1 + dx; m.y1 = o.y1 + dy; m.x2 = o.x2 + dx; m.y2 = o.y2 + dy;
+        } else if (m.type === 'draw') {
+          m.points = o.points.map((p) => ({ x: r1(p.x + dx), y: r1(p.y + dy) }));
         } else if (m.type === 'text') {
           m.x = o.x + dx; m.y = o.y + dy;
         }
@@ -4530,13 +4159,6 @@
           m.y1 = Math.min(inter.ay, px.y);
           m.x2 = Math.max(inter.ax, px.x) + 1;
           m.y2 = Math.max(inter.ay, px.y) + 1;
-        } else if (m.type === 'radius') {
-          const edge = findSmartEdgeSnap(state.pointerIx, state.pointerIy);
-          m.x1 = Math.min(inter.ax, edge.x);
-          m.y1 = Math.min(inter.ay, edge.y);
-          m.x2 = Math.max(inter.ax, edge.x);
-          m.y2 = Math.max(inter.ay, edge.y);
-          clampRadii(m);
         }
         renderList();
         requestRender();
@@ -4544,8 +4166,8 @@
       }
     }
 
-    // Hover tracking for radius handles & auto previews
-    if ((state.tool === 'radius' || state.tool === 'select') && !state.draft) {
+    // Hover tracking for select mode
+    if (state.tool === 'select' && !state.draft) {
       const hit = hitTest(state.pointerSx, state.pointerSy);
       state.hoveredId = hit ? hit.m.id : null;
       state.hoveredPart = hit ? hit.part : null;
@@ -4555,16 +4177,10 @@
 
     if (state.tool === 'line' && state.ctrlPressed && !state.draft) {
       state.autoRayPreview = computeAutoRays(state.pointerIx, state.pointerIy);
-      state.autoRadiusPreview = null;
-      state.snapInfo = null;
-    } else if (state.tool === 'radius' && state.ctrlPressed && !state.draft) {
-      state.autoRadiusPreview = computeAutoRadiusBox(state.pointerIx, state.pointerIy);
-      state.autoRayPreview = null;
       state.snapInfo = null;
     } else {
       state.autoRayPreview = null;
-      state.autoRadiusPreview = null;
-      if ((state.tool === 'line' || state.tool === 'radius') && state.snapEnabled && !state.altPressed && !state.eyedropperActive) {
+      if (state.tool === 'line' && state.snapEnabled && !state.altPressed && !state.eyedropperActive) {
         state.snapInfo = findSmartEdgeSnap(state.pointerIx, state.pointerIy);
       } else {
         state.snapInfo = null;
@@ -4583,7 +4199,21 @@
     updatePointer(e);
     safeReleaseCapture(el.canvas, inter.pointerId);
 
-    if (inter.mode === 'drawDrag' && inter.dragged && state.draft) {
+    if (inter.mode === 'freehand') {
+      pushUndo(cloneAll(state.measurements));
+      const m = {
+        id: state.nextId++,
+        type: 'draw',
+        points: inter.points,
+        strokeWidth: state.strokeWidth,
+        color: state.color,
+        visible: true
+      };
+      state.measurements.push(m);
+      state.selectedId = m.id;
+      updateButtons();
+      renderList();
+    } else if (inter.mode === 'drawDrag' && inter.dragged && state.draft) {
       if (state.draft.type === 'line') {
         const end = getSnappedLineEnd(state.draft.p1.x, state.draft.p1.y);
         if (end.x !== state.draft.p1.x || end.y !== state.draft.p1.y) {
@@ -4595,13 +4225,10 @@
         }
       } else if (state.draft.type === 'box') {
         commitBox(state.draft.p1, snapPixel(state.pointerIx, state.pointerIy));
-      } else if (state.draft.type === 'radius') {
-        const edge = findSmartEdgeSnap(state.pointerIx, state.pointerIy);
-        commitRadiusBox(state.draft.p1.x, state.draft.p1.y, edge.x, edge.y);
       }
       state.draft = null;
       updateButtons();
-    } else if ((inter.mode === 'move' || inter.mode === 'handle' || inter.mode === 'radiusDrag') && inter.changed) {
+    } else if ((inter.mode === 'move' || inter.mode === 'handle') && inter.changed) {
       pushUndo(inter.before);
     }
 
@@ -4615,7 +4242,6 @@
     state.pointerInside = false;
     state.snapInfo = null;
     state.autoRayPreview = null;
-    state.autoRadiusPreview = null;
     requestRender();
   });
 
@@ -4682,9 +4308,9 @@
     showToast('Cleared all measurements');
   });
 
-  el.btnZoomIn.addEventListener('click', () => zoomAt(state.zoom * 1.25, state.viewW / 2, state.viewH / 2));
-  el.btnZoomOut.addEventListener('click', () => zoomAt(state.zoom * 0.8, state.viewW / 2, state.viewH / 2));
-  el.zoomReadout.addEventListener('click', () => zoomAt(1, state.viewW / 2, state.viewH / 2));
+  el.btnZoomIn.addEventListener('click', () => zoomAt(state.zoom * 1.25, getVisibleWidth() / 2, state.viewH / 2));
+  el.btnZoomOut.addEventListener('click', () => zoomAt(state.zoom * 0.8, getVisibleWidth() / 2, state.viewH / 2));
+  el.zoomReadout.addEventListener('click', () => zoomAt(1, getVisibleWidth() / 2, state.viewH / 2));
   el.btnFit.addEventListener('click', fitToView);
 
   el.btnCopyHex.addEventListener('click', () => copyText(state.currentHex));
@@ -4725,9 +4351,8 @@
     if (e.code === 'AltLeft' || e.code === 'AltRight') { state.altPressed = true; requestRender(); }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'MetaLeft' || e.code === 'MetaRight') {
       state.ctrlPressed = true;
-      if (state.pointerInside && !state.draft) {
-        if (state.tool === 'line') state.autoRayPreview = computeAutoRays(state.pointerIx, state.pointerIy);
-        else if (state.tool === 'radius') state.autoRadiusPreview = computeAutoRadiusBox(state.pointerIx, state.pointerIy);
+      if (state.pointerInside && !state.draft && state.tool === 'line') {
+        state.autoRayPreview = computeAutoRays(state.pointerIx, state.pointerIy);
       }
       requestRender();
     }
@@ -4770,24 +4395,6 @@
       return;
     }
 
-    // [ and ] — adjust selected corner radius by ±1px
-    if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && state.selectedId !== null) {
-      const m = state.measurements.find((x) => x.id === state.selectedId);
-      if (m && m.type === 'radius') {
-        e.preventDefault();
-        const delta = e.code === 'BracketRight' ? 1 : -1;
-        const maxR = getMaxRadius(m);
-        pushUndo(cloneAll(state.measurements));
-        m.rTL = clamp(m.rTL + delta, 0, maxR);
-        m.rTR = clamp(m.rTR + delta, 0, maxR);
-        m.rBR = clamp(m.rBR + delta, 0, maxR);
-        m.rBL = clamp(m.rBL + delta, 0, maxR);
-        renderList();
-        requestRender();
-      }
-      return;
-    }
-
     if (e.code === 'Delete' || e.code === 'Backspace') {
       if (state.selectedId !== null) {
         e.preventDefault();
@@ -4809,7 +4416,8 @@
       const dx = e.code === 'ArrowLeft' ? -step : e.code === 'ArrowRight' ? step : 0;
       const dy = e.code === 'ArrowUp' ? -step : e.code === 'ArrowDown' ? step : 0;
       pushUndo(cloneAll(state.measurements));
-      if (m.type === 'line' || m.type === 'box' || m.type === 'radius') { m.x1 += dx; m.y1 += dy; m.x2 += dx; m.y2 += dy; }
+      if (m.type === 'line' || m.type === 'box') { m.x1 += dx; m.y1 += dy; m.x2 += dx; m.y2 += dy; }
+      else if (m.type === 'draw') { m.points = m.points.map((p) => ({ x: r1(p.x + dx), y: r1(p.y + dy) })); }
       else if (m.type === 'text') { m.x += dx; m.y += dy; }
       renderList();
       requestRender();
@@ -4818,8 +4426,8 @@
 
     if (ctrl) return;
     if (e.code === 'KeyL') setTool('line', true);
+    else if (e.code === 'KeyP') setTool('draw', true);
     else if (e.code === 'KeyM') setTool('box', true);
-    else if (e.code === 'KeyR') setTool('radius', true);
     else if (e.code === 'KeyT') setTool('text', true);
     else if (e.code === 'KeyV') setTool('select', true);
     else if (e.code === 'KeyH') setTool('hand', true);
@@ -4834,7 +4442,6 @@
     if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'MetaLeft' || e.code === 'MetaRight') {
       state.ctrlPressed = false;
       state.autoRayPreview = null;
-      state.autoRadiusPreview = null;
       requestRender();
     }
     if (e.code === 'Space') { state.spacePressed = false; updateCursor(); }
